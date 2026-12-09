@@ -259,7 +259,7 @@ const TAB_ICON = {
   pond: '<svg viewBox="0 0 24 24"><path d="M2 17 q5 -3 10 0 t10 0 V22 H2Z" fill="#4fb3e8" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M5 11 Q10 5 16 9 L19 6 V14 L16 11 Q10 15 5 11Z" fill="#f2a93b" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><circle cx="8.5" cy="10" r="1" fill="' + INK + '"/></svg>'
 };
 TAB_ICON.code = '<svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="3" fill="#0d1117" stroke="' + INK + '" stroke-width="1.6"/><path d="M8 9.5 L5.5 12 L8 14.5 M16 9.5 L18.5 12 L16 14.5 M13 8.5 L11 15.5" fill="none" stroke="#ffe14d" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const TABS = [['home', 'Tổng quan'], ['theory', 'Lý thuyết'], ['practice', 'Luyện tập'], ['exam', 'Thi thử'], ['code', 'Bài tập code'], ['pond', 'Bến cá']].filter((t) => t[0] !== 'code' || /xem-truoc/.test(location.search));
+const TABS = [['home', 'Tổng quan'], ['theory', 'Lý thuyết'], ['practice', 'Luyện tập'], ['exam', 'Thi thử'], ['code', 'Bài tập code'], ['pond', 'Bến cá']];
 
 /* ============================ dữ liệu ============================ */
 function Q(id) { return DB.byId[id]; }
@@ -706,12 +706,14 @@ function renderPond() {
 
 /* ============================ bài tập code ============================ */
 let CX = null, cxLoading = false;
-const SET_NAME = { W3: 'Tuần 3. Cấu trúc lựa chọn', W4: 'Tuần 4. Vòng lặp', W5: 'Tuần 5. Hàm', W6: 'Tuần 6. List, tuple, dictionary', W7: 'Tuần 7. Tìm kiếm và sắp xếp' };
+const SET_NAME = { W3: 'Tuần 3. Cấu trúc lựa chọn', W4: 'Tuần 4. Vòng lặp', W5: 'Tuần 5. Hàm', W6: 'Tuần 6. List, tuple, dictionary', W7: 'Tuần 7. Tìm kiếm và sắp xếp (kèm ôn tập thêm)', W8: 'Tuần 8. Lớp và phương thức', W9: 'Tuần 9 và 10. Hàm nâng cao, đệ quy', HW1: 'Homework 1', HW2: 'Homework 2', DK: 'Bộ bài câu lệnh điều kiện', VL: 'Bộ bài vòng lặp', BH: 'Bộ bài về hàm', MA: 'Bộ bài bổ trợ về mảng', TK: 'Bộ bài tìm kiếm và sắp xếp', DQ1: 'Bộ bài đệ quy 1', DQ2: 'Bộ bài đệ quy 2', NL: 'Bộ bài xử lý ngoại lệ', FI: 'Bộ bài File IO', CL: 'Bài bổ sung về class' };
 function codeState() { if (!S.code) S.code = { cur: null, src: {}, st: {} }; return S.code; }
 function starter(e) {
+  if (e.starter) return e.starter;
   if (e.kind === 'fn') { const m = e.sol.split('\n').find((l) => l.startsWith('def ' + e.name)); return (m || 'def ' + e.name + '():') + '\n    # viết code ở đây\n    pass\n'; }
   return '# Đọc dữ liệu bằng input(), in kết quả bằng print()\n';
 }
+function tIn(e, t) { if (e.kind === 'fn') return t.call; let s = t.in || ''; Object.keys(t.files || {}).forEach((k) => { s += (s ? '\n' : '') + '--- file ' + k + ' ---\n' + t.files[k]; }); return s || '(không nhập gì)'; }
 function descHtml(e) {
   return e.desc.split('\n').map((l) => { const m = /^(Đầu vào|Đầu ra):\s*(.*)$/.exec(l); return m ? '<p><b class="text-indigo-800">' + m[1] + ':</b> ' + inl(m[2]) + '</p>' : '<p>' + inl(l) + '</p>'; }).join('');
 }
@@ -721,7 +723,25 @@ const WORKER_SRC = `
 importScripts('${PY_URL}pyodide.js');
 let py = null;
 const HARNESS = String.raw\`
-import sys, io, builtins
+import sys, io, builtins, os, json
+def _prep(files):
+    os.makedirs('/work', exist_ok=True)
+    os.chdir('/work')
+    for f in os.listdir('.'):
+        if os.path.isfile(f):
+            os.remove(f)
+    for k, v in json.loads(files or '{}').items():
+        with open(k, 'w', encoding='utf-8') as fh:
+            fh.write(v)
+def _after(check):
+    s = ''
+    for k in json.loads(check or '[]'):
+        s += '\\n--- ' + k + ' ---\\n'
+        try:
+            s += open(k, encoding='utf-8').read()
+        except FileNotFoundError:
+            s += '(không có file)'
+    return s
 def _where(e):
     tb, ln = e.__traceback__, None
     while tb:
@@ -729,7 +749,8 @@ def _where(e):
         tb = tb.tb_next
     if isinstance(e, SyntaxError) and e.filename == '<bai_lam>': ln = e.lineno
     return type(e).__name__ + ': ' + str(e) + (' (dòng ' + str(ln) + ')' if ln else '')
-def run_io(code, inp):
+def run_io(code, inp, files='{}', check='[]'):
+    _prep(files)
     lines = iter(inp.split('\\n'))
     def _inp(prompt=''):
         try: return next(lines)
@@ -745,18 +766,23 @@ def run_io(code, inp):
         err = _where(e)
     finally:
         sys.stdout, builtins.input, sys.stdin = old
-    return [out.getvalue(), err]
+    return [out.getvalue() + _after(check), err]
 def run_fn(code, call):
     out = io.StringIO(); old = sys.stdout; sys.stdout = out
     g = {'__name__': '__bai_lam__'}
+    _prep('{}')
     try:
         exec(compile(code, '<bai_lam>', 'exec'), g)
-        r = eval(call, g)
-        return [repr(r), None, out.getvalue()]
     except BaseException as e:
+        sys.stdout = old
         return [None, _where(e), out.getvalue()]
+    try:
+        r = repr(eval(call, g))
+    except Exception as e:
+        r = 'Lỗi ' + type(e).__name__ + (': ' + str(e) if str(e) else '')
     finally:
         sys.stdout = old
+    return [r, None, out.getvalue()]
 \`;
 self.onmessage = async (ev) => {
   const m = ev.data;
@@ -764,7 +790,7 @@ self.onmessage = async (ev) => {
     if (!py) { py = await loadPyodide({ indexURL: '${PY_URL}' }); py.runPython(HARNESS); }
     if (m.type === 'init') { postMessage({ type: 'ready' }); return; }
     const f = py.globals.get(m.kind === 'fn' ? 'run_fn' : 'run_io');
-    const r = f(m.code, m.arg).toJs(); f.destroy && f.destroy();
+    const r = (m.kind === 'fn' ? f(m.code, m.arg) : f(m.code, m.arg.in, JSON.stringify(m.arg.files || {}), JSON.stringify(m.arg.check || []))).toJs(); f.destroy && f.destroy();
     postMessage({ type: 'res', id: m.id, r: Array.from(r) });
   } catch (e) { postMessage({ type: 'fatal', id: m.id, msg: String(e) }); }
 };`;
@@ -785,22 +811,23 @@ function runOne(kind, code, arg, ms) {
     W.postMessage({ id, kind, code, arg });
   });
 }
-const normOut = (s) => String(s || '').replace(/\r/g, '').split('\n').map((l) => l.replace(/\s+$/, '')).join('\n').replace(/\n+$/, '');
+const normOut = (s, loose) => { let L = String(s || '').replace(/\r/g, '').split('\n').map((l) => l.replace(/\s+$/, '')); if (loose) L = L.filter((l) => l); return L.join('\n').replace(/\n+$/, ''); };
+const fnMatch = (got, exp) => got === exp || (/^Lỗi \w+$/.test(exp) && typeof got === 'string' && got.startsWith(exp + ':'));
 let running = false;
 async function grade(e, code, which) {
   if (running) return; running = true;
   const box = $('#cxRes');
-  const tests = which === 'sample' ? e.tests.slice(0, 2) : which === 'custom' ? [{ in: $('#cxIn').value, out: null }] : e.tests;
+  const tests = which === 'sample' ? e.tests.slice(0, 2) : which === 'custom' ? [{ in: $('#cxIn').value, files: (e.tests[0] || {}).files, check: (e.tests[0] || {}).check, out: null }] : e.tests;
   box.innerHTML = '<div class="k-panel text-sm">' + (W ? 'Đang chấm…' : 'Đang tải Python cho lần chạy đầu (khoảng 10MB, mất vài giây)…') + '</div>';
   try { await getWorker(); } catch (err) { box.innerHTML = '<div class="k-panel text-sm text-rose-700">Không tải được Python: ' + esc(err) + '. Bạn kiểm tra mạng rồi thử lại nhé.</div>'; running = false; killWorker(); return; }
   const res = [];
   for (const t of tests) {
     if (!W) { try { await getWorker(); } catch (err) { res.push({ t, timeout: true }); continue; } }
-    const r = await runOne(e.kind, code, e.kind === 'fn' ? t.call : t.in, 4000);
+    const r = await runOne(e.kind, code, e.kind === 'fn' ? t.call : { in: t.in, files: t.files, check: t.check }, 4000);
     if (r.timeout) res.push({ t, timeout: true });
     else if (r.err) res.push({ t, err: r.err });
-    else if (e.kind === 'fn') res.push({ t, got: r.r[0], err: r.r[1], printed: r.r[2], ok: r.r[1] == null && r.r[0] === t.out });
-    else res.push({ t, got: r.r[0], err: r.r[1], ok: r.r[1] == null && t.out != null && normOut(r.r[0]) === normOut(t.out) });
+    else if (e.kind === 'fn') res.push({ t, got: r.r[0], err: r.r[1], printed: r.r[2], ok: r.r[1] == null && fnMatch(r.r[0], t.out) });
+    else res.push({ t, got: r.r[0], err: r.r[1], ok: r.r[1] == null && t.out != null && normOut(r.r[0], e.loose) === normOut(t.out, e.loose) });
   }
   running = false;
   const C = codeState(), st = C.st[e.id] || (C.st[e.id] = { tries: 0, pass: false });
@@ -813,7 +840,7 @@ async function grade(e, code, which) {
     const label = x.timeout ? 'Quá thời gian (có thể bị lặp vô hạn)' : x.err ? 'Lỗi khi chạy' : which === 'custom' ? 'Đã chạy' : x.ok ? 'Đúng' : 'Sai';
     const cls = which === 'custom' ? '' : x.ok ? 'ok' : 'bad';
     return '<div class="tc ' + cls + ' p-3"><p class="text-sm font-bold ' + (which === 'custom' ? 'text-indigo-800' : x.ok ? 'text-emerald-700' : 'text-rose-700') + '">Test ' + (i + 1) + (i >= 2 && which === 'all' ? ' (ẩn)' : '') + ': ' + label + '</p>' + (hidden ? '' :
-      '<div class="mt-1 grid gap-2 sm:grid-cols-3"><div><p class="text-[11px] font-semibold text-slate-500">' + (e.kind === 'fn' ? 'Lời gọi' : 'Dữ liệu vào') + '</p><pre>' + esc(e.kind === 'fn' ? x.t.call : x.t.in) + '</pre></div>' +
+      '<div class="mt-1 grid gap-2 sm:grid-cols-3"><div><p class="text-[11px] font-semibold text-slate-500">' + (e.kind === 'fn' ? 'Lời gọi' : 'Dữ liệu vào') + '</p><pre>' + esc(tIn(e, x.t)) + '</pre></div>' +
       (x.t.out != null ? '<div><p class="text-[11px] font-semibold text-slate-500">Kết quả đúng</p><pre>' + esc(x.t.out) + '</pre></div>' : '') +
       '<div><p class="text-[11px] font-semibold text-slate-500">Kết quả của bạn</p><pre>' + esc(x.timeout ? '(dừng sau 4 giây)' : x.err ? x.err : (e.kind === 'fn' ? x.got : x.got) || '(không in gì)') + '</pre></div></div>') + '</div>';
   }).join('') + '</div>';
@@ -825,10 +852,10 @@ function renderCodeList() {
   const C = codeState(), cur = curEx(), el = $('#cxList'); if (!el) return;
   let h = '';
   Object.keys(SET_NAME).forEach((g) => {
-    const list = CX.filter((x) => x.id.startsWith(g)); if (!list.length) return;
+    const list = CX.filter((x) => x.g === g); if (!list.length) return;
     const pass = list.filter((x) => (C.st[x.id] || {}).pass).length;
     h += '<p class="mt-3 flex items-center px-2 text-xs font-bold text-slate-500"><span class="flex-1">' + esc(SET_NAME[g]) + '</span>' + pass + '/' + list.length + '</p>';
-    list.forEach((x) => { const st = C.st[x.id] || {}; h += '<button class="ex-item ' + (x.id === cur.id ? 'cur' : '') + '" data-act="cx" data-id="' + x.id + '"><span class="ex-dot ' + (st.pass ? 'pass' : st.tries ? 'try' : '') + '"></span><span class="w-12 shrink-0 font-mono text-[11px] opacity-70">' + x.id + '</span><span class="min-w-0 flex-1 truncate">' + esc(x.title) + '</span></button>'; });
+    list.forEach((x) => { const st = C.st[x.id] || {}; h += '<button class="ex-item ' + (x.id === cur.id ? 'cur' : '') + '" data-act="cx" data-id="' + x.id + '"><span class="ex-dot ' + (st.pass ? 'pass' : st.tries ? 'try' : '') + '"></span><span class="w-14 shrink-0 font-mono text-[11px] opacity-70">' + x.id + '</span><span class="min-w-0 flex-1 truncate">' + esc(x.title) + '</span></button>'; });
   });
   el.innerHTML = h;
   const sel = $('#cxSel'); if (sel) sel.value = cur.id;
@@ -842,7 +869,7 @@ function renderCode() {
   const C = codeState(), e = curEx(); C.cur = e.id;
   const src = C.src[e.id] != null ? C.src[e.id] : starter(e), st = C.st[e.id] || {};
   const T = TOPIC[e.t];
-  const samples = e.tests.slice(0, 2).map((t) => '<div class="tc p-3"><div class="grid gap-2 sm:grid-cols-2"><div><p class="text-[11px] font-semibold text-slate-500">' + (e.kind === 'fn' ? 'Lời gọi' : 'Dữ liệu vào') + '</p><pre>' + esc(e.kind === 'fn' ? t.call : t.in) + '</pre></div><div><p class="text-[11px] font-semibold text-slate-500">' + (e.kind === 'fn' ? 'Giá trị trả về' : 'Kết quả in ra') + '</p><pre>' + esc(t.out) + '</pre></div></div></div>').join('');
+  const samples = e.tests.slice(0, 2).map((t) => '<div class="tc p-3"><div class="grid gap-2 sm:grid-cols-2"><div><p class="text-[11px] font-semibold text-slate-500">' + (e.kind === 'fn' ? 'Lời gọi' : 'Dữ liệu vào') + '</p><pre>' + esc(tIn(e, t)) + '</pre></div><div><p class="text-[11px] font-semibold text-slate-500">' + (e.kind === 'fn' ? 'Giá trị trả về' : 'Kết quả in ra') + '</p><pre>' + esc(t.out) + '</pre></div></div></div>').join('');
   $('#main').innerHTML = '<div class="grid grid-cols-1 gap-4 lg:grid-cols-[300px_1fr]">' +
     '<select class="w-full rounded-full border-[1.5px] border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 lg:hidden" id="cxSel" data-act="cxjump">' + CX.map((x) => '<option value="' + x.id + '">' + x.id + '. ' + esc(x.title) + '</option>').join('') + '</select>' +
     '<aside class="card hidden h-fit p-2 lg:block lg:sticky lg:top-[calc(var(--hdr)+12px)] lg:max-h-[calc(100vh-var(--hdr)-24px)] lg:overflow-auto"><p class="px-2 pt-1 font-display text-lg font-extrabold text-indigo-800">Bài tập code</p><p class="px-2 text-xs text-slate-500">Để luyện thêm, không tính vào Bến cá. Chấm bằng Python chạy ngay trên trình duyệt.</p><div id="cxList"></div></aside>' +
@@ -850,7 +877,7 @@ function renderCode() {
     '<h2 class="mt-2 font-display text-2xl font-extrabold leading-tight text-indigo-900 sm:text-3xl"><span class="hl">' + esc(e.title) + '</span></h2>' +
     '<div class="theory mt-2">' + descHtml(e) + '</div>' + (e.note ? '<p class="mt-2 rounded-xl bg-[#fff6d6] p-3 text-sm text-amber-900"><b>Ghi chú:</b> ' + inl(e.note) + '</p>' : '') +
     '<p class="mt-3 text-sm font-bold text-indigo-900">Ví dụ</p><div class="mt-1 grid gap-2">' + samples + '</div>' +
-    '<p class="mt-2 text-xs text-slate-500">' + (e.kind === 'fn' ? 'Trang sẽ gọi hàm của bạn với từng test và so sánh giá trị trả về.' : 'Lời nhắc trong input("...") không bị tính vào kết quả. Kết quả được so từng dòng, bỏ qua dấu cách thừa ở cuối dòng.') + ' Bài liên quan: <button class="font-semibold text-indigo-700 underline" data-act="topic" data-k="' + e.t + '">' + esc(T.title) + '</button></p>' +
+    '<p class="mt-2 text-xs text-slate-500">' + (e.tests[0] && e.tests[0].files ? 'Trước mỗi test, trang tạo sẵn các file như trong phần dữ liệu vào. ' + (e.tests[0].check ? 'Nội dung các file bạn ghi ra được nối vào cuối kết quả để chấm. ' : '') + 'Dòng trống được bỏ qua khi so kết quả. ' : '') + (e.kind === 'fn' ? 'Trang sẽ gọi hàm của bạn với từng test và so sánh giá trị trả về (nếu hàm ném ngoại lệ, kết quả ghi dạng Lỗi TênLỗi: thông báo).' : 'Lời nhắc trong input("...") không bị tính vào kết quả. Kết quả được so từng dòng, bỏ qua dấu cách thừa ở cuối dòng.') + ' Bài liên quan: <button class="font-semibold text-indigo-700 underline" data-act="topic" data-k="' + e.t + '">' + esc(T.title) + '</button></p>' +
     '<textarea id="cxEd" class="ed mt-4" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Khung viết code">' + esc(src) + '</textarea>' +
     (e.kind === 'io' ? '<details class="mt-2"><summary class="cursor-pointer text-sm font-semibold text-indigo-800">Chạy với dữ liệu tự nhập</summary><textarea id="cxIn" class="ed mt-2" style="min-height:80px" spellcheck="false">' + esc(e.tests[0].in) + '</textarea><button class="btn btn-sm mt-2" data-act="cxcustom">Chạy với dữ liệu này</button></details>' : '') +
     '<div class="mt-3 flex flex-wrap items-center gap-2"><button class="btn" data-act="cxsample">Chạy thử test mẫu</button><button class="k-cta" data-act="cxall">Nộp bài</button><button class="btn btn-sm ml-auto" data-act="cxsol">Xem lời giải mẫu</button><button class="btn btn-sm" data-act="cxreset">Viết lại từ đầu</button></div>' +
