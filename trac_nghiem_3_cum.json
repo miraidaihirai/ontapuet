@@ -1,0 +1,446 @@
+[
+  {
+    "clusterId": "oop_batch_01",
+    "topic": "OOP & Polymorphism",
+    "codeTitle": "Hệ thống tính phí kiện hàng (Parcel / FragileParcel)",
+    "javaCode": "class Parcel {\n    protected String label = \"P\";\n    private final String code;\n    protected double weight;\n    static int created = 0;\n\n    Parcel(String code, double weight) {\n        this.code = code;\n        this.weight = weight;\n        created++;\n        System.out.println(\"Parcel:\" + describe());\n    }\n\n    String describe() {\n        return code + \"/\" + fee();\n    }\n\n    double fee() {\n        return weight * 10;\n    }\n\n    private String tag() {\n        return \"base\";\n    }\n\n    String printTag() {\n        return tag();\n    }\n\n    static String carrier() {\n        return \"VNPost\";\n    }\n\n    String handle(Parcel p) {\n        return \"P-P\";\n    }\n\n    String handle(FragileParcel p) {\n        return \"P-F\";\n    }\n}\n\nclass FragileParcel extends Parcel {\n    protected String label = \"F\";\n    private double insurance = 50;\n\n    FragileParcel(String code, double weight) {\n        super(code, weight);\n        System.out.println(\"Fragile:\" + describe());\n    }\n\n    @Override\n    double fee() {\n        return super.fee() + insurance;\n    }\n\n    public String tag() {\n        return \"fragile\";\n    }\n\n    static String carrier() {\n        return \"GHN\";\n    }\n\n    @Override\n    String handle(Parcel p) {\n        return \"F-P\";\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Parcel p = new FragileParcel(\"X1\", 2);\n        System.out.println(p.label + \" \" + ((FragileParcel) p).label);\n        System.out.println(p.printTag() + \" \" + p.carrier());\n        Parcel q = new Parcel(\"X2\", 1);\n        System.out.println(p.handle(q) + \" \" + p.handle(p));\n        System.out.println(Parcel.created);\n    }\n}",
+    "questions": [
+      {
+        "id": "q1",
+        "difficulty": "hard",
+        "tag": "Constructor Trap",
+        "question": "Khi câu lệnh new FragileParcel(\"X1\", 2) được thực thi, constructor của Parcel gọi describe() để in dòng đầu tiên. Nhận định nào đúng về lời gọi fee() bên trong lần gọi describe() này?",
+        "options": {
+          "A": "Parcel.fee() được gọi và trả về 20.0, vì khi đang chạy constructor của lớp cha thì chỉ phương thức của lớp cha được dùng",
+          "B": "FragileParcel.fee() được gọi và trả về 70.0, vì insurance đã được khai báo bằng 50",
+          "C": "FragileParcel.fee() được gọi và trả về 20.0, vì lúc đó insurance vẫn mang giá trị mặc định 0.0",
+          "D": "Lỗi biên dịch vì constructor không được phép gọi phương thức có thể bị override"
+        },
+        "correctAnswer": "C",
+        "explanation": "Đối tượng thực tế là FragileParcel nên lời gọi phương thức instance (không private, không static, không final) luôn liên kết động, kể cả khi lời gọi nằm trong constructor của lớp cha. Thứ tự khởi tạo: super(code, weight) chạy trước (gán label của Parcel, gán code, weight, tăng created, rồi gọi describe()); chỉ sau khi super(...) trả về thì các bộ khởi tạo thuộc tính của FragileParcel (label = \"F\", insurance = 50) mới chạy. Vì vậy lúc Parcel gọi describe(), FragileParcel.fee() chạy với insurance = 0.0 và trả về 2 * 10 + 0.0 = 20.0, dòng in ra là Parcel:X1/20.0. Sau đó constructor FragileParcel gọi describe() lần nữa, lúc này insurance = 50 nên in Fragile:X1/70.0. Java không cấm gọi phương thức overridable trong constructor (chỉ là thực hành xấu), nên D sai."
+      },
+      {
+        "id": "q2",
+        "difficulty": "medium",
+        "tag": "Field Hiding",
+        "question": "Câu lệnh System.out.println(p.label + \" \" + ((FragileParcel) p).label); in ra gì?",
+        "options": {
+          "A": "F F",
+          "B": "P F",
+          "C": "P P",
+          "D": "Lỗi biên dịch vì thuộc tính label bị khai báo trùng tên ở lớp con"
+        },
+        "correctAnswer": "B",
+        "explanation": "Thuộc tính không tham gia đa hình. FragileParcel khai báo một thuộc tính label mới, thuộc tính này che giấu (hide) label của Parcel chứ không ghi đè. Trình biên dịch chọn thuộc tính theo kiểu khai báo của biểu thức: p có kiểu Parcel nên p.label lấy label của Parcel (P); biểu thức ((FragileParcel) p) có kiểu FragileParcel nên lấy label của lớp con (F). Khai báo trùng tên thuộc tính ở lớp con là hợp lệ, nên D sai."
+      },
+      {
+        "id": "q3",
+        "difficulty": "hard",
+        "tag": "Private Method & Static Binding",
+        "question": "Lời gọi p.printTag() trả về giá trị nào?",
+        "options": {
+          "A": "base, vì tag() là private trong Parcel nên không bị override; lời gọi tag() bên trong printTag() được liên kết tĩnh",
+          "B": "fragile, vì FragileParcel.tag() override Parcel.tag() và nới rộng mức truy cập lên public",
+          "C": "Lỗi biên dịch vì FragileParcel.tag() là public trong khi Parcel.tag() là private",
+          "D": "fragile, vì đối tượng thực tế là FragileParcel nên mọi phương thức đều được chọn lúc chạy"
+        },
+        "correctAnswer": "A",
+        "explanation": "Phương thức private không được kế thừa nên không thể bị override. FragileParcel.tag() là một phương thức hoàn toàn mới, không liên quan tới Parcel.tag(), vì vậy khai báo public ở lớp con vẫn hợp lệ (C sai). Bên trong printTag() (thuộc Parcel), lời gọi tag() được trình biên dịch gắn cứng vào Parcel.tag(), vì liên kết tĩnh áp dụng cho phương thức private, static và final. Do đó dù đối tượng là FragileParcel, kết quả vẫn là base."
+      },
+      {
+        "id": "q4",
+        "difficulty": "medium",
+        "tag": "Static Hiding",
+        "question": "Trong câu lệnh System.out.println(p.printTag() + \" \" + p.carrier());, phần p.carrier() cho kết quả gì và vì sao?",
+        "options": {
+          "A": "GHN, vì p tham chiếu tới đối tượng FragileParcel nên carrier() được chọn lúc chạy",
+          "B": "Lỗi biên dịch vì không được gọi phương thức static thông qua biến tham chiếu",
+          "C": "Ném NullPointerException vì phương thức static không gắn với đối tượng nào",
+          "D": "VNPost, vì phương thức static được chọn theo kiểu khai báo của p (Parcel) ngay lúc biên dịch"
+        },
+        "correctAnswer": "D",
+        "explanation": "carrier() là static nên FragileParcel.carrier() chỉ che giấu (hide) Parcel.carrier() chứ không override. Khi gọi qua biến, trình biên dịch thay p.carrier() bằng Parcel.carrier() dựa trên kiểu khai báo Parcel, không quan tâm đối tượng thực tế. Gọi static qua biến tham chiếu chỉ sinh cảnh báo (javac -Xlint báo static method should be qualified by type name), không phải lỗi biên dịch, và không ném NullPointerException kể cả khi p bằng null."
+      },
+      {
+        "id": "q5",
+        "difficulty": "medium",
+        "tag": "Static vs Instance Override",
+        "question": "Nếu bỏ từ khóa static ở phương thức carrier() trong lớp FragileParcel (vẫn giữ static ở Parcel), điều gì xảy ra?",
+        "options": {
+          "A": "Chạy bình thường, p.carrier() in ra GHN vì carrier() của lớp con giờ là phương thức instance nên được liên kết động",
+          "B": "Chạy bình thường, output không đổi vì p.carrier() vẫn gọi Parcel.carrier()",
+          "C": "Lỗi biên dịch vì phương thức instance ở lớp con không được trùng chữ ký với phương thức static của lớp cha",
+          "D": "Biên dịch được nhưng phát sinh lỗi runtime khi gọi p.carrier()"
+        },
+        "correctAnswer": "C",
+        "explanation": "Java cấm một phương thức instance ở lớp con có cùng chữ ký với phương thức static ở lớp cha (và ngược lại, cấm static ở lớp con che một phương thức instance của lớp cha). javac báo: carrier() in FragileParcel cannot override carrier() in Parcel; overridden method is static. Lỗi nằm ngay tại khai báo trong FragileParcel nên chương trình không chạy được. Tương tự, đặt @Override lên một phương thức static cũng gây lỗi biên dịch (static methods cannot be annotated with @Override)."
+      },
+      {
+        "id": "q6",
+        "difficulty": "hard",
+        "tag": "Overloading vs Overriding",
+        "question": "Câu lệnh System.out.println(p.handle(q) + \" \" + p.handle(p)); in ra gì?",
+        "options": {
+          "A": "F-P F-P",
+          "B": "F-P P-F",
+          "C": "P-P P-F",
+          "D": "P-P F-P"
+        },
+        "correctAnswer": "A",
+        "explanation": "Chọn phiên bản overload diễn ra lúc biên dịch, dựa trên kiểu khai báo của đối số; chọn phiên bản override diễn ra lúc chạy, dựa trên đối tượng thực tế của biến gọi. Cả q và p đều có kiểu khai báo Parcel, nên trình biên dịch chọn chữ ký handle(Parcel) cho cả hai lời gọi; handle(FragileParcel) không bao giờ được chọn dù p thực chất là FragileParcel. Lúc chạy, đối tượng gọi là FragileParcel, lớp này override handle(Parcel) nên cả hai lời gọi trả về F-P. Phương án B là bẫy kinh điển: tưởng overload được chọn theo kiểu thực tế của đối số."
+      },
+      {
+        "id": "q7",
+        "difficulty": "hard",
+        "tag": "Full Output Trace",
+        "question": "Output đầy đủ của đoạn code là gì?",
+        "options": {
+          "A": "Parcel:X1/70.0\nFragile:X1/70.0\nP F\nbase VNPost\nParcel:X2/10.0\nF-P F-P\n2",
+          "B": "Parcel:X1/20.0\nFragile:X1/70.0\nP F\nfragile VNPost\nParcel:X2/10.0\nF-P F-P\n2",
+          "C": "Parcel:X1/20.0\nFragile:X1/70.0\nP F\nbase VNPost\nParcel:X2/10.0\nF-P F-P\n1",
+          "D": "Parcel:X1/20.0\nFragile:X1/70.0\nP F\nbase VNPost\nParcel:X2/10.0\nF-P F-P\n2"
+        },
+        "correctAnswer": "D",
+        "explanation": "Truy vết từng dòng: (1) Parcel:X1/20.0 vì insurance chưa được gán khi constructor cha gọi fee() (A sai ở điểm này). (2) Fragile:X1/70.0 vì lúc này insurance = 50. (3) P F do che giấu thuộc tính. (4) base VNPost: tag() private nên liên kết tĩnh, carrier() static chọn theo kiểu khai báo (B sai ở base/fragile). (5) Parcel:X2/10.0 từ new Parcel(\"X2\", 1). (6) F-P F-P do overload chọn handle(Parcel) lúc biên dịch, override chọn bản của FragileParcel lúc chạy. (7) created là biến static dùng chung cho cả cây kế thừa và chỉ tăng trong constructor Parcel; constructor này chạy 2 lần (một lần qua super(...) của FragileParcel, một lần cho Parcel X2) nên in 2 (C sai vì nghĩ lớp con có bản sao static riêng hoặc không đi qua constructor cha)."
+      },
+      {
+        "id": "q8",
+        "difficulty": "medium",
+        "tag": "Downcasting & ClassCastException",
+        "question": "Giả sử thêm ba dòng sau vào cuối main:\nParcel r = new Parcel(\"X3\", 3);\nFragileParcel f = (FragileParcel) r;\nSystem.out.println(f.fee());\nĐiều gì xảy ra?",
+        "options": {
+          "A": "Lỗi biên dịch vì không được ép kiểu từ Parcel xuống FragileParcel",
+          "B": "Biên dịch được; in thêm Parcel:X3/30.0, sau đó ném ClassCastException tại dòng ép kiểu",
+          "C": "In thêm Parcel:X3/30.0 và 80.0 vì f.fee() gọi phiên bản của FragileParcel",
+          "D": "In thêm Parcel:X3/30.0 và 30.0 vì đối tượng thực tế là Parcel"
+        },
+        "correctAnswer": "B",
+        "explanation": "Ép kiểu xuống từ Parcel sang FragileParcel hợp lệ lúc biên dịch vì hai kiểu có quan hệ kế thừa; trình biên dịch chỉ báo lỗi khi hai kiểu chắc chắn không thể liên quan (ví dụ ép Parcel sang String). Lúc chạy, JVM kiểm tra đối tượng thực tế: r trỏ tới một Parcel thuần chứ không phải FragileParcel, nên ném ClassCastException ngay tại dòng ép kiểu, dòng in f.fee() không bao giờ chạy. Dòng Parcel:X3/30.0 vẫn được in vì constructor Parcel đã chạy xong ở câu lệnh new. Muốn an toàn cần kiểm tra if (r instanceof FragileParcel fp) trước khi dùng."
+      },
+      {
+        "id": "q9",
+        "difficulty": "medium",
+        "tag": "Access Modifiers",
+        "question": "Giả sử thêm phương thức sau vào lớp FragileParcel:\nString audit() {\n    String a = label + weight;   // (1)\n    String b = super.label;      // (2)\n    String c = code;             // (3)\n    return a + b + c + created;  // (4)\n}\nDòng nào gây lỗi biên dịch?",
+        "options": {
+          "A": "Chỉ dòng (2), vì không được dùng super để truy cập thuộc tính của lớp cha",
+          "B": "Dòng (2) và dòng (3)",
+          "C": "Chỉ dòng (3), vì code là private trong Parcel nên lớp con không truy cập trực tiếp được",
+          "D": "Dòng (3) và dòng (4), vì created là static nên không truy cập được từ phương thức instance của lớp con"
+        },
+        "correctAnswer": "C",
+        "explanation": "(1) label là thuộc tính của chính FragileParcel, weight là protected được kế thừa, nên hợp lệ. (2) super.label truy cập label protected của Parcel; đây là cách hợp lệ để lấy thuộc tính bị che giấu. (3) code là private: đối tượng lớp con vẫn chứa vùng nhớ của code nhưng mã nguồn lớp con không có quyền truy cập trực tiếp, javac báo code has private access in Parcel. (4) created là static với mức truy cập mặc định (package); FragileParcel cùng package và phương thức instance đọc biến static là hoàn toàn hợp lệ. Vậy chỉ (3) lỗi."
+      },
+      {
+        "id": "q10",
+        "difficulty": "medium",
+        "tag": "Constructor Chaining",
+        "question": "Giả sử thêm constructor sau vào lớp FragileParcel (giữ nguyên constructor cũ):\nFragileParcel() {\n    System.out.println(\"init\");\n}\nNhận định nào đúng?",
+        "options": {
+          "A": "Lỗi biên dịch vì Java tự chèn super() vào đầu constructor này, nhưng Parcel không có constructor không tham số",
+          "B": "Biên dịch được; đối tượng tạo bằng constructor này có code = null và weight = 0.0",
+          "C": "Lỗi biên dịch vì một lớp chỉ được có một constructor",
+          "D": "Biên dịch được nhưng ném NullPointerException khi describe() đọc code"
+        },
+        "correctAnswer": "A",
+        "explanation": "Mọi constructor không mở đầu bằng this(...) hoặc super(...) đều được trình biên dịch tự chèn super(). Parcel đã tự khai báo constructor Parcel(String, double) nên Java không sinh constructor mặc định không tham số cho Parcel. Lời gọi super() ngầm định không khớp chữ ký nào, javac báo constructor Parcel in class Parcel cannot be applied to given types. Một lớp được phép có nhiều constructor (overload) nên C sai. Cách sửa: mở đầu bằng super(\"N/A\", 0) hoặc this(\"N/A\", 0)."
+      }
+    ]
+  },
+  {
+    "clusterId": "generics_batch_01",
+    "topic": "Generics, Interface & Exception",
+    "codeTitle": "Bộ đọc dữ liệu trạm quan trắc (Measurable / Reading / Station)",
+    "javaCode": "import java.util.*;\n\ninterface Measurable {\n    double value();\n\n    default String unit() {\n        return \"mm\";\n    }\n\n    static String source() {\n        return \"sensor\";\n    }\n}\n\nclass Reading implements Measurable {\n    private final String station;\n    private final double value;\n\n    Reading(String station, double value) {\n        this.station = station;\n        this.value = value;\n    }\n\n    public double value() {\n        return value;\n    }\n\n    public String toString() {\n        return station + \":\" + value + unit();\n    }\n}\n\nclass Temperature extends Reading {\n    Temperature(String station, double value) {\n        super(station, value);\n    }\n\n    @Override\n    public String unit() {\n        return \"C\";\n    }\n}\n\nclass BadRecordException extends Exception {\n    BadRecordException(String msg) {\n        super(msg);\n    }\n}\n\nclass ReadingParser {\n    static Reading parse(String line) throws BadRecordException {\n        String[] f = line.trim().split(\";\");\n        if (f.length != 3) throw new BadRecordException(\"fields=\" + f.length);\n        double v = Double.parseDouble(f[2]);\n        return f[0].equals(\"T\") ? new Temperature(f[1], v) : new Reading(f[1], v);\n    }\n}\n\nclass Station<T extends Measurable> {\n    private final List<T> data = new ArrayList<>();\n\n    void addAll(List<? extends T> items) {\n        data.addAll(items);\n    }\n\n    double total() {\n        double s = 0;\n        for (T t : data) s += t.value();\n        return s;\n    }\n\n    List<T> view() {\n        return Collections.unmodifiableList(data);\n    }\n}\n\npublic class Main {\n    static int countAbove(List<? extends Measurable> list, double limit) {\n        int c = 0;\n        for (Measurable m : list) if (m.value() > limit) c++;\n        return c;\n    }\n\n    public static void main(String[] args) {\n        String csv = \"R;HN;12.5\\nT;HN;30\\nR;HCM;abc\\nR;DN\\nT;DN;-1\";\n        List<Reading> ok = new ArrayList<>();\n        Map<String, Integer> errors = new TreeMap<>();\n        for (String line : csv.split(\"\\n\")) {\n            try {\n                ok.add(ReadingParser.parse(line));\n            } catch (BadRecordException e) {\n                errors.merge(\"bad\", 1, Integer::sum);\n            } catch (IllegalArgumentException e) {\n                errors.merge(\"number\", 1, Integer::sum);\n            } finally {\n                errors.merge(\"lines\", 1, Integer::sum);\n            }\n        }\n        Station<Reading> st = new Station<>();\n        st.addAll(ok);\n        System.out.println(ok);\n        System.out.println(errors);\n        System.out.println(st.total() + \" \" + countAbove(ok, 0));\n        try {\n            st.view().add(new Reading(\"X\", 1));\n        } catch (UnsupportedOperationException e) {\n            System.out.println(\"read-only \" + st.view().size());\n        }\n    }\n}",
+    "questions": [
+      {
+        "id": "q1",
+        "difficulty": "medium",
+        "tag": "Generic Invariance & Bounds",
+        "question": "Câu lệnh nào sau đây (đặt trong main) gây lỗi biên dịch?",
+        "options": {
+          "A": "Station<Measurable> s1 = new Station<>();",
+          "B": "Station<? extends Reading> s2 = new Station<Temperature>();",
+          "C": "Station<Reading> s3 = new Station<Temperature>();",
+          "D": "Station<Temperature> s4 = new Station<>();"
+        },
+        "correctAnswer": "C",
+        "explanation": "Generic trong Java là bất biến (invariant): dù Temperature là lớp con của Reading, Station<Temperature> không phải kiểu con của Station<Reading>, javac báo incompatible types: Station<Temperature> cannot be converted to Station<Reading>. A hợp lệ vì cận trên T extends Measurable chấp nhận chính Measurable (interface vẫn dùng làm đối số kiểu được). B hợp lệ vì wildcard ? extends Reading nhận Station của bất kỳ kiểu con nào của Reading. D hợp lệ vì Temperature thỏa cận trên (Temperature kế thừa Reading, Reading cài đặt Measurable)."
+      },
+      {
+        "id": "q2",
+        "difficulty": "medium",
+        "tag": "Default Method & Dynamic Dispatch",
+        "question": "Câu lệnh System.out.println(ok); in ra gì?",
+        "options": {
+          "A": "[HN:12.5mm, HN:30.0mm, DN:-1.0mm]",
+          "B": "[HN:12.5mm, HN:30.0C, DN:-1.0C]",
+          "C": "[HN:12.5mm, HN:30C, DN:-1C]",
+          "D": "[HN:12.5mm, HN:30.0C, HCM:NaNmm, DN:-1.0C]"
+        },
+        "correctAnswer": "B",
+        "explanation": "ReadingParser đóng vai trò factory đơn giản: tiền tố T tạo Temperature, còn lại tạo Reading. toString() viết trong Reading nhưng lời gọi unit() bên trong vẫn liên kết động: với Reading dùng default method của Measurable (mm), với Temperature dùng bản override (C). Phương án A nhầm rằng vì toString() nằm trong Reading nên luôn gọi unit() mặc định. Giá trị được parse bằng Double.parseDouble nên 30 thành 30.0 và -1 thành -1.0 (C sai). Dòng HCM;abc ném NumberFormatException chứ không trả về NaN, dòng R;DN ném BadRecordException, nên cả hai không được thêm vào ok (D sai)."
+      },
+      {
+        "id": "q3",
+        "difficulty": "medium",
+        "tag": "Exception Hierarchy",
+        "question": "Khi xử lý dòng R;HCM;abc, điều gì xảy ra?",
+        "options": {
+          "A": "Double.parseDouble(\"abc\") trả về NaN nên một Reading mang giá trị NaN được thêm vào ok",
+          "B": "Ngoại lệ không bị khối catch nào bắt, chương trình dừng với NumberFormatException",
+          "C": "Ngoại lệ bị khối catch (BadRecordException e) bắt vì parse() có khai báo throws BadRecordException",
+          "D": "NumberFormatException bị khối catch (IllegalArgumentException e) bắt vì nó là lớp con của IllegalArgumentException"
+        },
+        "correctAnswer": "D",
+        "explanation": "split(\";\") cho 3 phần tử nên dòng này vượt qua kiểm tra số trường, sau đó Double.parseDouble(\"abc\") ném NumberFormatException (chỉ chuỗi NaN mới được parse thành NaN). Cây kế thừa: NumberFormatException extends IllegalArgumentException extends RuntimeException, nên khối catch (IllegalArgumentException e) bắt được và tăng khóa number. Mệnh đề throws BadRecordException chỉ khai báo ngoại lệ checked mà phương thức có thể ném; khối catch BadRecordException chỉ bắt BadRecordException và lớp con của nó, không bắt NumberFormatException."
+      },
+      {
+        "id": "q4",
+        "difficulty": "hard",
+        "tag": "finally & TreeMap",
+        "question": "Câu lệnh System.out.println(errors); in ra gì?",
+        "options": {
+          "A": "{bad=1, lines=5, number=1}",
+          "B": "{lines=5, number=1, bad=1}",
+          "C": "{bad=1, lines=3, number=1}",
+          "D": "{bad=1, lines=2, number=1}"
+        },
+        "correctAnswer": "A",
+        "explanation": "Khối finally chạy sau mỗi lần lặp bất kể try kết thúc bình thường hay có ngoại lệ đã bị bắt, nên lines tăng đủ 5 lần cho 5 dòng (C nhầm finally chỉ chạy khi thành công, D nhầm finally chỉ chạy khi có ngoại lệ). errors là TreeMap nên khóa được sắp theo thứ tự tự nhiên của String (bad < lines < number), không theo thứ tự chèn. Thứ tự chèn thực tế là lines, number, bad, chính là phương án B; đó sẽ là kết quả nếu dùng LinkedHashMap. merge(key, 1, Integer::sum) đặt giá trị 1 khi khóa chưa có, ngược lại cộng dồn."
+      },
+      {
+        "id": "q5",
+        "difficulty": "medium",
+        "tag": "Catch Order",
+        "question": "Nếu thêm khối catch (NumberFormatException e) { ... } ngay sau khối catch (IllegalArgumentException e) và trước finally, điều gì xảy ra?",
+        "options": {
+          "A": "Chạy bình thường; dòng R;HCM;abc giờ được khối catch mới bắt vì kiểu khớp chính xác hơn",
+          "B": "Lỗi biên dịch vì NumberFormatException đã được bắt bởi khối catch IllegalArgumentException đứng trước",
+          "C": "Chạy bình thường; khối catch mới không bao giờ được thực thi nên output không đổi",
+          "D": "Lỗi runtime vì một ngoại lệ khớp với hai khối catch"
+        },
+        "correctAnswer": "B",
+        "explanation": "Các khối catch được xét tuần tự từ trên xuống, ngoại lệ đi vào khối đầu tiên khớp kiểu. Vì vậy Java bắt buộc khối catch lớp con phải đứng trước khối catch lớp cha; đặt catch NumberFormatException sau catch IllegalArgumentException tạo ra một khối không bao giờ tới được, javac báo exception NumberFormatException has already been caught. Trình biên dịch báo lỗi chứ không âm thầm bỏ qua (C sai). Nếu đặt catch NumberFormatException trước catch IllegalArgumentException thì hợp lệ."
+      },
+      {
+        "id": "q6",
+        "difficulty": "medium",
+        "tag": "Checked Exception",
+        "question": "Nếu xóa toàn bộ khối catch (BadRecordException e) { ... } (giữ nguyên catch IllegalArgumentException và finally), điều gì xảy ra?",
+        "options": {
+          "A": "Biên dịch được; dòng R;DN được khối catch IllegalArgumentException bắt thay",
+          "B": "Biên dịch được; khi gặp dòng R;DN chương trình chạy finally rồi dừng với BadRecordException",
+          "C": "Lỗi biên dịch vì BadRecordException là checked exception, phải được bắt hoặc khai báo throws trong main",
+          "D": "Biên dịch được; khối finally tự nuốt ngoại lệ nên vòng lặp vẫn chạy tiếp"
+        },
+        "correctAnswer": "C",
+        "explanation": "BadRecordException extends Exception (không phải RuntimeException) nên là checked exception. ReadingParser.parse(line) khai báo throws BadRecordException, vì vậy main bắt buộc phải bắt hoặc khai báo throws; nếu không, javac báo unreported exception BadRecordException; must be caught or declared to be thrown. catch IllegalArgumentException không liên quan vì BadRecordException không thuộc nhánh đó. B mô tả hành vi của một ngoại lệ unchecked, nhưng code không qua được bước biên dịch. finally không bao giờ tự nuốt ngoại lệ (trừ khi chính finally return hoặc ném ngoại lệ khác)."
+      },
+      {
+        "id": "q7",
+        "difficulty": "hard",
+        "tag": "Interface Static Method",
+        "question": "Câu lệnh nào sau đây đặt trong main gây lỗi biên dịch?",
+        "options": {
+          "A": "System.out.println(Reading.source());",
+          "B": "System.out.println(Measurable.source());",
+          "C": "System.out.println(ok.get(1).unit());",
+          "D": "Measurable m = ok.get(0); System.out.println(m.unit());"
+        },
+        "correctAnswer": "A",
+        "explanation": "Phương thức static của interface không được kế thừa bởi lớp cài đặt (hay interface con), chỉ gọi được qua đúng tên interface: Measurable.source() hợp lệ, còn Reading.source() bị javac báo cannot find symbol. Điều này khác với phương thức static của lớp cha, vốn gọi được qua tên lớp con. C hợp lệ: ok.get(1) có kiểu khai báo Reading, Reading thừa hưởng unit() từ default method, lúc chạy đối tượng là Temperature nên in C. D hợp lệ và in mm."
+      },
+      {
+        "id": "q8",
+        "difficulty": "medium",
+        "tag": "Wildcard ? extends",
+        "question": "Nếu thêm dòng list.add(new Reading(\"Z\", 5)); vào đầu thân phương thức countAbove, điều gì xảy ra?",
+        "options": {
+          "A": "Biên dịch được vì Reading cài đặt Measurable",
+          "B": "Biên dịch được nhưng ném UnsupportedOperationException vì list là danh sách chỉ đọc",
+          "C": "Biên dịch được; sau lời gọi countAbove(ok, 0), ok có 4 phần tử và kết quả đếm là 3",
+          "D": "Lỗi biên dịch vì không thể thêm phần tử (ngoài null) vào List<? extends Measurable>"
+        },
+        "correctAnswer": "D",
+        "explanation": "List<? extends Measurable> nghĩa là danh sách của một kiểu con chưa biết nào đó của Measurable (có thể là List<Temperature>). Trình biên dịch không đảm bảo được Reading phù hợp với kiểu chưa biết đó nên cấm add, javac báo Reading cannot be converted to CAP#1. Theo nguyên tắc PECS, ? extends dùng để đọc (producer); muốn thêm Reading vào thì tham số phải là List<? super Reading>. Lỗi xảy ra lúc biên dịch, nên các phương án nói biên dịch được đều sai."
+      },
+      {
+        "id": "q9",
+        "difficulty": "hard",
+        "tag": "String.split Edge Case",
+        "question": "Nếu sửa dòng thứ 4 trong chuỗi csv từ R;DN thành R;DN; (thêm dấu chấm phẩy ở cuối), câu lệnh System.out.println(errors); in ra gì?",
+        "options": {
+          "A": "{lines=5, number=2}",
+          "B": "{bad=1, lines=5, number=1}",
+          "C": "{lines=5, number=1}, đồng thời ok có thêm phần tử DN:0.0mm",
+          "D": "Ném ArrayIndexOutOfBoundsException vì f[2] không tồn tại"
+        },
+        "correctAnswer": "B",
+        "explanation": "String.split(regex) với limit mặc định bằng 0 loại bỏ các chuỗi rỗng ở cuối mảng kết quả, nên \"R;DN;\".split(\";\") cho mảng [R, DN] có độ dài 2, không phải 3. Điều kiện f.length != 3 vẫn đúng nên vẫn ném BadRecordException, kết quả không đổi. Phương án A nhầm rằng mảng có 3 phần tử với phần tử cuối rỗng, rồi Double.parseDouble(\"\") ném NumberFormatException; điều đó chỉ xảy ra nếu dùng split(\";\", -1). D sai vì kiểm tra độ dài đã chặn trước khi truy cập f[2]."
+      },
+      {
+        "id": "q10",
+        "difficulty": "medium",
+        "tag": "Unmodifiable View",
+        "question": "Khối try cuối cùng trong main in ra gì?",
+        "options": {
+          "A": "Không in gì vì add() thành công trên một bản sao của data",
+          "B": "read-only 4",
+          "C": "read-only 3",
+          "D": "Lỗi biên dịch vì view() trả về danh sách không thể sửa"
+        },
+        "correctAnswer": "C",
+        "explanation": "Collections.unmodifiableList(data) trả về một view chỉ đọc bọc quanh data, không phải bản sao. Kiểu trả về vẫn là List<T> nên lời gọi add() hợp lệ lúc biên dịch (D sai); lúc chạy, view ném UnsupportedOperationException trước khi thay đổi bất cứ thứ gì, nên kích thước vẫn là 3 (B sai). Vì là view, nếu data bên trong Station thay đổi thì view cũng thấy thay đổi đó."
+      }
+    ]
+  },
+  {
+    "clusterId": "concurrency_batch_01",
+    "topic": "Concurrency & ExecutorService",
+    "codeTitle": "Dây chuyền đóng gói hàng (PackingLine)",
+    "javaCode": "import java.util.*;\nimport java.util.concurrent.*;\n\nclass PackingLine {\n    private int packed = 0;\n    private int rejected = 0;\n\n    synchronized void pack(int boxes) {\n        packed += boxes;\n    }\n\n    void reject() {\n        rejected++;\n    }\n\n    synchronized int packed() {\n        return packed;\n    }\n\n    int rejected() {\n        return rejected;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        ExecutorService pool = Executors.newFixedThreadPool(2);\n        PackingLine line = new PackingLine();\n\n        List<Callable<Integer>> jobs = new ArrayList<>();\n        for (int i = 1; i <= 4; i++) {\n            final int n = i;\n            jobs.add(() -> {\n                if (n == 3) throw new IllegalStateException(\"jam\");\n                line.pack(n * 10);\n                return n * 10;\n            });\n        }\n\n        List<Future<Integer>> results = pool.invokeAll(jobs);\n        int sum = 0;\n        for (Future<Integer> f : results) {\n            try {\n                sum += f.get();\n            } catch (ExecutionException e) {\n                System.out.println(\"ERR \" + e.getCause().getMessage());\n            }\n        }\n        System.out.println(sum + \" \" + line.packed());\n\n        Runnable burst = () -> {\n            for (int k = 0; k < 1000; k++) line.reject();\n        };\n        Future<?> r1 = pool.submit(burst);\n        Future<?> r2 = pool.submit(burst);\n        System.out.println(r1.get());\n\n        pool.shutdown();\n        pool.awaitTermination(5, TimeUnit.SECONDS);\n        System.out.println(pool.isTerminated() + \" \" + line.rejected());\n        // pool.submit(burst);\n    }\n}",
+    "questions": [
+      {
+        "id": "q1",
+        "difficulty": "medium",
+        "tag": "invokeAll & Task Exception",
+        "question": "Job thứ 3 (n == 3) ném IllegalStateException. Nhận định nào đúng về lời gọi pool.invokeAll(jobs)?",
+        "options": {
+          "A": "invokeAll ném IllegalStateException ngay lập tức và main dừng tại dòng này",
+          "B": "invokeAll vẫn chờ cả 4 job kết thúc và trả về 4 Future theo đúng thứ tự trong jobs; ngoại lệ chỉ lộ ra khi gọi get() trên Future thứ 3",
+          "C": "invokeAll trả về danh sách 3 Future, bỏ qua job bị lỗi",
+          "D": "invokeAll hủy job 4 vì đã có một job lỗi, nên Future thứ 4 ném CancellationException"
+        },
+        "correctAnswer": "B",
+        "explanation": "invokeAll chặn cho tới khi mọi task hoàn thành (bình thường hoặc do ngoại lệ) rồi trả về danh sách Future có cùng kích thước và cùng thứ tự với danh sách task đầu vào, không phụ thuộc task nào xong trước. Ngoại lệ trong task không lan ra invokeAll mà được lưu trong Future tương ứng; chỉ khi gọi get() nó mới xuất hiện dưới dạng ExecutionException. invokeAll không hủy các task còn lại khi có task lỗi."
+      },
+      {
+        "id": "q2",
+        "difficulty": "medium",
+        "tag": "Lambda Capture",
+        "question": "Nếu xóa dòng final int n = i; và dùng trực tiếp i thay cho n bên trong lambda, điều gì xảy ra?",
+        "options": {
+          "A": "Chạy bình thường, output không đổi",
+          "B": "Mọi job đều đọc i = 5 tại thời điểm chạy nên không job nào ném ngoại lệ",
+          "C": "Biên dịch được nhưng kết quả không xác định vì i thay đổi trong khi các thread đang chạy",
+          "D": "Lỗi biên dịch vì biến cục bộ được dùng trong lambda phải là final hoặc effectively final"
+        },
+        "correctAnswer": "D",
+        "explanation": "Lambda chỉ được bắt (capture) biến cục bộ final hoặc effectively final (chỉ gán đúng một lần). Biến i của vòng for bị i++ thay đổi sau mỗi vòng nên không effectively final, javac báo local variables referenced from a lambda expression must be final or effectively final. Mỗi vòng lặp tạo một biến n mới chỉ gán một lần, nên mỗi lambda bắt được giá trị riêng 1, 2, 3, 4. Phương án B mô tả hành vi closure của một số ngôn ngữ khác (như biến var trong JavaScript); trong Java đoạn code đó không biên dịch được."
+      },
+      {
+        "id": "q3",
+        "difficulty": "medium",
+        "tag": "Future.get & Shared State",
+        "question": "Câu lệnh System.out.println(sum + \" \" + line.packed()); in ra gì?",
+        "options": {
+          "A": "100 100",
+          "B": "30 70",
+          "C": "70 70",
+          "D": "Không xác định, vì packed() có thể được đọc trước khi các job gọi pack() xong"
+        },
+        "correctAnswer": "C",
+        "explanation": "Job 3 ném ngoại lệ trước khi gọi pack(), nên chỉ job 1, 2, 4 cộng vào packed: 10 + 20 + 40 = 70 (A sai vì nghĩ mọi job đều thành công). try/catch nằm bên trong vòng for nên ExecutionException của Future thứ 3 chỉ làm in ERR jam rồi vòng lặp chạy tiếp, sum = 10 + 20 + 40 = 70; phương án B ứng với trường hợp try/catch bao ngoài vòng for. Kết quả xác định vì invokeAll đã chờ mọi job xong trước khi main đọc, và pack(), packed() đều synchronized trên cùng đối tượng line."
+      },
+      {
+        "id": "q4",
+        "difficulty": "hard",
+        "tag": "ExecutionException Wrapping",
+        "question": "Dòng ERR được in ra như thế nào? Nếu thay e.getCause().getMessage() bằng e.getMessage() thì dòng đó đổi thành gì?",
+        "options": {
+          "A": "ERR jam; sau khi thay thì in ERR java.lang.IllegalStateException: jam",
+          "B": "ERR jam; sau khi thay vẫn in ERR jam",
+          "C": "ERR java.lang.IllegalStateException: jam; sau khi thay thì in ERR jam",
+          "D": "ERR null; sau khi thay thì in ERR jam"
+        },
+        "correctAnswer": "A",
+        "explanation": "Future.get() không ném trực tiếp IllegalStateException mà bọc nó trong ExecutionException; ngoại lệ gốc lấy được qua getCause(), nên getCause().getMessage() là jam. ExecutionException được tạo bằng constructor nhận cause, khi đó message của nó mặc định là cause.toString(), tức tên lớp đầy đủ kèm message gốc: java.lang.IllegalStateException: jam."
+      },
+      {
+        "id": "q5",
+        "difficulty": "medium",
+        "tag": "Runnable vs Callable",
+        "question": "Câu lệnh System.out.println(r1.get()); in ra gì?",
+        "options": {
+          "A": "1000",
+          "B": "null",
+          "C": "Lỗi biên dịch vì submit() chỉ nhận Callable",
+          "D": "0"
+        },
+        "correctAnswer": "B",
+        "explanation": "burst có kiểu Runnable (run() trả về void), nên pool.submit(burst) gọi phiên bản submit(Runnable) và trả về Future<?>; khi task xong, get() trả về null. get() vẫn chặn main cho tới khi r1 chạy xong 1000 lần reject(). ExecutorService.submit có các phiên bản overload nhận cả Runnable lẫn Callable nên C sai."
+      },
+      {
+        "id": "q6",
+        "difficulty": "medium",
+        "tag": "Future.get Blocking Scope",
+        "question": "Ngay sau khi r1.get() trả về, nhận định nào đúng về task r2?",
+        "options": {
+          "A": "r2 chắc chắn đã chạy xong vì get() chặn cho tới khi mọi task trong pool hoàn thành",
+          "B": "r2 chắc chắn chưa bắt đầu vì pool chỉ chạy một task Runnable tại một thời điểm",
+          "C": "r2 có thể vẫn đang chạy hoặc đã xong; get() chỉ chờ đúng task mà r1 đại diện",
+          "D": "r2 bị hủy vì r1 đã trả về trước"
+        },
+        "correctAnswer": "C",
+        "explanation": "Future.get() chỉ chặn thread gọi cho tới khi task gắn với chính Future đó hoàn thành. Pool có 2 thread và lúc này đang rảnh, nên r1 và r2 có thể chạy song song; khi r1 xong, r2 có thể vẫn đang chạy hoặc đã xong. Không có cơ chế nào tự hủy r2. Đó là lý do code phải gọi shutdown() rồi awaitTermination() trước khi đọc rejected()."
+      },
+      {
+        "id": "q7",
+        "difficulty": "hard",
+        "tag": "Race Condition & Output",
+        "question": "Nhận định nào đúng nhất về output của đoạn code?",
+        "options": {
+          "A": "Luôn in chính xác 4 dòng: ERR jam, 70 70, null, true 2000",
+          "B": "Dòng ERR jam có thể xuất hiện ở vị trí khác vì job 3 có thể chạy sau job 4",
+          "C": "Dòng 70 70 có thể in giá trị khác vì các job chạy song song trên 2 thread",
+          "D": "Ba dòng đầu luôn là ERR jam, 70 70, null; dòng cuối in true nhưng số phía sau có thể nhỏ hơn 2000"
+        },
+        "correctAnswer": "D",
+        "explanation": "Ba dòng đầu xác định: main duyệt Future theo thứ tự task nên ERR jam luôn in trước dòng tổng; 70 70 xác định như đã phân tích; r1.get() trả về null. Dòng cuối: awaitTermination chờ cả r1 và r2 xong nên isTerminated() là true (hai task chỉ mất vài mili giây, không chạm thời hạn 5 giây). Tuy nhiên reject() không synchronized; rejected++ gồm ba bước đọc, cộng, ghi, nên khi r1 và r2 chạy song song, hai thread có thể cùng đọc một giá trị cũ rồi ghi đè lên nhau (lost update), khiến rejected() có thể nhỏ hơn 2000 (chạy thử thực tế cho các giá trị như 1701, 1852 xen lẫn 2000). Việc pack() có synchronized không bảo vệ reject(), vì synchronized chỉ có tác dụng với đúng phương thức được đánh dấu."
+      },
+      {
+        "id": "q8",
+        "difficulty": "medium",
+        "tag": "Synchronization Fix",
+        "question": "Cách sửa nào đảm bảo dòng cuối luôn in true 2000?",
+        "options": {
+          "A": "Thêm synchronized cho cả reject() và rejected()",
+          "B": "Khai báo private volatile int rejected = 0;",
+          "C": "Đổi Executors.newFixedThreadPool(2) thành Executors.newFixedThreadPool(4)",
+          "D": "Gọi pool.shutdown() ngay sau khi submit r2, trước r1.get()"
+        },
+        "correctAnswer": "A",
+        "explanation": "synchronized trên cả hai phương thức đảm bảo mỗi lần rejected++ được thực hiện trọn vẹn bởi đúng một thread đang giữ monitor của line (tính nguyên tử), đồng thời giá trị đã ghi được nhìn thấy khi đọc (tính khả kiến). volatile chỉ đảm bảo khả kiến, không biến rejected++ thành thao tác nguyên tử nên vẫn mất cập nhật (chạy thử vẫn ra các giá trị như 1914). Tăng số thread không loại bỏ race. Gọi shutdown sớm không thay đổi việc hai task cùng ghi một biến. Một cách đúng khác là dùng AtomicInteger.incrementAndGet()."
+      },
+      {
+        "id": "q9",
+        "difficulty": "hard",
+        "tag": "shutdown vs awaitTermination",
+        "question": "Nếu xóa dòng pool.awaitTermination(5, TimeUnit.SECONDS);, nhận định nào đúng về dòng in cuối cùng?",
+        "options": {
+          "A": "Không ảnh hưởng, vì shutdown() đã chặn cho tới khi mọi task chạy xong",
+          "B": "pool.isTerminated() có thể in false, vì shutdown() chỉ ngừng nhận task mới mà không chờ r2 đang chạy kết thúc",
+          "C": "Luôn in false 0, vì shutdown() hủy ngay các task đang chạy",
+          "D": "Lỗi biên dịch vì sau shutdown() bắt buộc phải gọi awaitTermination()"
+        },
+        "correctAnswer": "B",
+        "explanation": "shutdown() chuyển pool sang trạng thái không nhận task mới; các task đã gửi vẫn chạy tiếp, nhưng bản thân shutdown() trả về ngay mà không chờ. Khi main in dòng cuối, r2 có thể chưa xong nên isTerminated() có thể là false và rejected() có thể còn thiếu (chạy thử thực tế thấy cả false 2000, false 1527 và true 2000). shutdown() không hủy task; việc cố dừng task đang chạy (bằng interrupt) là của shutdownNow(). Gọi hay không gọi awaitTermination() là lựa chọn logic, trình biên dịch không bắt buộc."
+      },
+      {
+        "id": "q10",
+        "difficulty": "easy",
+        "tag": "Rejected Task after shutdown",
+        "question": "Nếu bỏ comment ở dòng cuối // pool.submit(burst);, điều gì xảy ra?",
+        "options": {
+          "A": "Lỗi biên dịch vì không thể gọi submit() trên pool đã shutdown",
+          "B": "Task được chạy bình thường vì pool tự tạo thread mới khi cần",
+          "C": "Bốn dòng output cũ vẫn in ra, sau đó main ném RejectedExecutionException",
+          "D": "Task bị bỏ qua một cách im lặng, chương trình kết thúc bình thường"
+        },
+        "correctAnswer": "C",
+        "explanation": "Trình biên dịch không theo dõi trạng thái của đối tượng nên lời gọi vẫn hợp lệ. Lúc chạy, ThreadPoolExecutor đã shutdown áp dụng chính sách mặc định AbortPolicy cho task mới: ném RejectedExecutionException (unchecked). main không bắt ngoại lệ này nên chương trình kết thúc với stack trace, sau khi 4 dòng trước đó đã được in."
+      }
+    ]
+  }
+]

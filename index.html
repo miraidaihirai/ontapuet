@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Ôn tập cuối kì</title>
+  <meta name="description" content="Chọn môn ôn tập cuối kì: Lập trình nâng cao (Java) hoặc Triết học Mác - Lênin." />
+  <meta name="theme-color" content="#1e3888" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/400.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/600.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/be-vietnam-pro@5/700.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/baloo-2@5/800.css" />
+  <style>
+    :root { --ink: #1e3888; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Be Vietnam Pro", system-ui, sans-serif; color: #1e293b; background: #f6f3ea; min-height: 100vh; }
+    h1, h2, .disp { font-family: "Baloo 2", "Be Vietnam Pro", sans-serif; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 48px 20px 40px; }
+    h1 { font-size: clamp(34px, 6vw, 56px); line-height: 1; margin: 0; color: var(--ink); }
+    .lead { margin: 12px 0 0; font-size: 17px; color: #475569; max-width: 560px; }
+    .grid { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-top: 34px; }
+    a.subj { display: flex; flex-direction: column; text-decoration: none; color: inherit; background: #fff; border: 2.5px solid var(--ink); border-radius: 22px; box-shadow: 6px 6px 0 var(--ink); overflow: hidden; transition: transform .12s, box-shadow .12s; }
+    a.subj:hover { transform: translate(-3px, -3px); box-shadow: 9px 9px 0 var(--ink); }
+    a.subj:focus-visible { outline: 4px solid #f4c95d; outline-offset: 3px; }
+    .scene { height: 170px; position: relative; border-bottom: 2.5px solid var(--ink); display: flex; align-items: flex-end; justify-content: center; gap: 6px; padding-bottom: 10px; }
+    .java .scene { background: linear-gradient(#bfe6ff, #e8f6ff); }
+    .triet .scene { background: linear-gradient(#ffe7a8, #fff4d6); }
+    .scene .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; background: #9fd884; border-top: 2.5px solid var(--ink); }
+    .scene svg { position: relative; z-index: 1; }
+    .body { padding: 18px 20px 20px; }
+    .body h2 { margin: 0; font-size: 28px; line-height: 1.1; color: var(--ink); }
+    .body p { margin: 6px 0 0; color: #475569; font-size: 15px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .pill { border: 1.5px solid #cbd5e1; border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 600; background: #f8fafc; }
+    .go { margin-top: 14px; font-weight: 800; color: var(--ink); }
+    .bar { height: 10px; border: 1.5px solid var(--ink); border-radius: 99px; overflow: hidden; background: #fff; margin-top: 10px; }
+    .bar i { display: block; height: 100%; background: var(--ink); }
+    .note { margin-top: 30px; font-size: 13px; color: #64748b; }
+    .imp { margin-top: 26px; background: #fff; border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); padding: 16px 18px; }
+    .imp b { color: var(--ink); }
+    .btn { display: inline-block; margin-top: 10px; margin-right: 8px; border: 2px solid var(--ink); border-radius: 12px; padding: 8px 14px; font: inherit; font-weight: 700; background: #ffe14d; color: var(--ink); box-shadow: 2px 2px 0 var(--ink); cursor: pointer; }
+    .btn.plain { background: #fff; }
+    @media (prefers-reduced-motion: reduce) { a.subj { transition: none; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Hôm nay ôn môn nào?</h1>
+    <p class="lead">Chọn môn để vào ôn. Tiến độ mỗi môn được lưu riêng ngay trên trình duyệt này.</p>
+    <div id="imp"></div>
+    <div class="grid">
+      <a class="subj java" href="ltnc.html">
+        <div class="scene"><div class="ground"></div>
+          <svg width="96" height="96" viewBox="0 0 120 132" aria-hidden="true"><ellipse cx="60" cy="102" rx="30" ry="22" fill="#f6b26b" stroke="#1e3888" stroke-width="3"/><path d="M27 44 L30 14 L54 32 Z" fill="#f6b26b" stroke="#1e3888" stroke-width="3" stroke-linejoin="round"/><path d="M93 44 L90 14 L66 32 Z" fill="#f6b26b" stroke="#1e3888" stroke-width="3" stroke-linejoin="round"/><ellipse cx="60" cy="62" rx="38" ry="31" fill="#f6b26b" stroke="#1e3888" stroke-width="3"/><path d="M39 62 Q45 55 51 62 M69 62 Q75 55 81 62" fill="none" stroke="#1e3888" stroke-width="3.5" stroke-linecap="round"/><path d="M56.5 70 L63.5 70 L60 74.5 Z" fill="#ff8fab" stroke="#1e3888" stroke-width="1.5"/><ellipse cx="34" cy="72" rx="6" ry="4" fill="#ffb3c7"/><ellipse cx="86" cy="72" rx="6" ry="4" fill="#ffb3c7"/></svg>
+          <svg width="80" height="96" viewBox="0 0 70 80" aria-hidden="true"><path d="M35 78 V40" stroke="#6d4128" stroke-width="7" stroke-linecap="round"/><circle cx="35" cy="30" r="26" fill="#7cc26b" stroke="#1e3888" stroke-width="3"/><circle cx="26" cy="26" r="4" fill="#ffd23f" stroke="#1e3888" stroke-width="1.5"/><circle cx="44" cy="34" r="4" fill="#ffd23f" stroke="#1e3888" stroke-width="1.5"/></svg>
+        </div>
+        <div class="body"><h2>Lập trình nâng cao</h2><p>Java: đề thi thử, lý thuyết theo slide, ma trận câu hỏi, tự luận và vườn Java.</p><div class="meta" id="mJava"></div><div class="bar"><i id="bJava" style="width:0"></i></div><p class="go">Vào ôn Java</p></div>
+      </a>
+      <a class="subj triet" href="triet.html">
+        <div class="scene"><div class="ground"></div>
+          <svg width="90" height="90" viewBox="0 0 100 100" aria-hidden="true"><path d="M42 84 v10 M58 84 v10" stroke="#f39c12" stroke-width="3.2" stroke-linecap="round"/><path d="M20 60 Q8 40 22 36 Q20 50 30 56Z" fill="#fff" stroke="#1e3888" stroke-width="2.6"/><ellipse cx="52" cy="64" rx="30" ry="24" fill="#fff" stroke="#1e3888" stroke-width="2.6"/><circle cx="60" cy="38" r="17" fill="#fff" stroke="#1e3888" stroke-width="2.6"/><path d="M52 22 q4 -10 8 -2 q4 -8 8 2 q-6 4 -16 0Z" fill="#ef4565" stroke="#1e3888" stroke-width="2.6"/><path d="M51 37 Q55 33 59 37 M62 37 Q66 33 70 37" fill="none" stroke="#1e3888" stroke-width="2.6" stroke-linecap="round"/><path d="M74 40 L84 44 L74 48Z" fill="#f39c12" stroke="#1e3888" stroke-width="2.6"/></svg>
+          <svg width="96" height="96" viewBox="0 0 100 100" aria-hidden="true"><path d="M30 82 v12 M70 82 v12" stroke="#1e3888" stroke-width="7" stroke-linecap="round"/><ellipse cx="50" cy="64" rx="36" ry="24" fill="#fbb6cf" stroke="#1e3888" stroke-width="2.6"/><circle cx="72" cy="52" r="18" fill="#fbb6cf" stroke="#1e3888" stroke-width="2.6"/><path d="M63 47 Q66 43 69 47 M77 47 Q80 43 83 47" fill="none" stroke="#1e3888" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="74" cy="59" rx="8" ry="5.5" fill="#f78fb3" stroke="#1e3888" stroke-width="2.6"/></svg>
+        </div>
+        <div class="body"><h2>Triết học Mác - Lênin</h2><p>Lý thuyết theo đề cương, luyện trắc nghiệm theo chủ đề, thi thử 50 câu 60 phút và trang trại chăn nuôi.</p><div class="meta" id="mTriet"></div><div class="bar"><i id="bTriet" style="width:0"></i></div><p class="go">Vào ôn Triết</p></div>
+      </a>
+    </div>
+    <p class="note">Tiến độ chỉ nằm trên trình duyệt bạn đang dùng. Đổi máy hoặc xóa dữ liệu duyệt web thì tiến độ sẽ không còn.</p>
+  </main>
+<script>
+(() => {
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function readJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function show() {
+    const j = readJSON('ltnc-java.progress.v1');
+    const ja = j && j.answers ? Object.keys(j.answers).length : 0;
+    const jok = j && j.answers ? Object.values(j.answers).filter((a) => a && a.correct).length : 0;
+    document.getElementById('mJava').innerHTML = j ? '<span class="pill">' + ja + ' câu đã làm</span><span class="pill">' + jok + ' câu đúng</span>' + (j.garden && j.garden.tree ? '<span class="pill">Cây may mắn cấp ' + j.garden.tree.lv + '</span>' : '') : '<span class="pill">Chưa bắt đầu</span>';
+    document.getElementById('bJava').style.width = Math.min(100, Math.round(ja / 3)) + '%';
+    const t = readJSON('uet.triet.v1');
+    const ta = t && t.answers ? Object.keys(t.answers).length : 0;
+    const tok = t && t.answers ? Object.values(t.answers).filter((a) => a && a.c).length : 0;
+    const best = t && t.exams && t.exams.length ? Math.max.apply(null, t.exams.map((x) => x.score)) : null;
+    document.getElementById('mTriet').innerHTML = t ? '<span class="pill">' + ta + ' câu đã làm</span><span class="pill">' + tok + ' câu đúng</span>' + (best != null ? '<span class="pill">Thi thử cao nhất ' + best.toFixed(1) + '</span>' : '') : '<span class="pill">Chưa bắt đầu</span>';
+    document.getElementById('bTriet').style.width = Math.min(100, Math.round(ta * 100 / 410)) + '%';
+  }
+  show();
+  /* nhận tiến độ chuyển từ địa chỉ cũ on-tap-ltnc-final.netlify.app */
+  const m = /#import=([^&]+)/.exec(location.hash);
+  if (m) {
+    let data = null;
+    try { data = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); } catch (e) { data = null; }
+    try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    const box = document.getElementById('imp');
+    if (!data || typeof data !== 'object') { box.innerHTML = '<div class="imp"><b>Không đọc được dữ liệu chuyển sang.</b> Bạn quay lại trang cũ và bấm chuyển lại nhé.</div>'; return; }
+    const keys = Object.keys(data).filter((k) => /^ltnc-java\./.test(k));
+    const has = !!localStorage.getItem('ltnc-java.progress.v1');
+    const apply = () => { keys.forEach((k) => localStorage.setItem(k, data[k])); box.innerHTML = '<div class="imp"><b>Đã chuyển xong tiến độ môn Java.</b> Câu đã làm, vườn, cây may mắn và linh thú đều đã sang trang mới.</div>'; show(); };
+    if (!has) apply();
+    else {
+      box.innerHTML = '<div class="imp"><b>Trang mới đã có sẵn tiến độ môn Java.</b><br>Bạn muốn thay bằng tiến độ từ trang cũ không? Tiến độ hiện có trên trang mới sẽ bị ghi đè.<br><button class="btn" id="impYes">Thay bằng tiến độ trang cũ</button><button class="btn plain" id="impNo">Giữ tiến độ hiện tại</button></div>';
+      document.getElementById('impYes').onclick = apply;
+      document.getElementById('impNo').onclick = () => { box.innerHTML = ''; };
+    }
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2147 @@
+[
+  {
+    "chapterId": "ch2_java_basics",
+    "order": 2,
+    "title": "Thêm về Java: Lớp, đối tượng, tham chiếu và static",
+    "summary": "Chương nền tảng: Java thao tác đối tượng qua tham chiếu, chỉ truyền tham số theo giá trị, có constructor, this và thành phần static. Hiếm khi thành câu hỏi riêng nhưng nằm sẵn trong mọi đoạn code trace output của đề: so sánh bằng ==, biến đếm static, constructor mặc định biến mất khi tự viết constructor.",
+    "relatedTags": [
+      "Access Modifiers",
+      "Overloading vs Overriding",
+      "Constructor Chaining",
+      "Arrays & Runtime Errors",
+      "String.split Edge Case",
+      "Control Flow",
+      "Enum",
+      "Pass-by-Value",
+      "Primitive Types & Casting",
+      "String == vs equals",
+      "Wrapper & Autoboxing",
+      "this & Shadowing"
+    ],
+    "sections": [
+      {
+        "heading": "Tham chiếu, phép gán và so sánh",
+        "bullets": [
+          "Biến kiểu lớp chỉ giữ tham chiếu (địa chỉ); đối tượng nằm trên heap và chỉ được tạo bằng new (hoặc literal với String).",
+          "Phép gán = sao chép tham chiếu, không sao chép đối tượng: sau a = b, hai biến cùng trỏ một đối tượng.",
+          "== so sánh giá trị với kiểu nguyên thủy, so sánh tham chiếu (có cùng một đối tượng không) với kiểu đối tượng.",
+          "equals() so sánh nội dung chỉ khi lớp đã override đúng chữ ký equals(Object); bản mặc định của Object giống hệt ==.",
+          "String literal dùng chung qua String pool nên == đôi khi đúng một cách tình cờ; Integer autoboxing có bộ đệm [-128; 127]."
+        ],
+        "codeExample": {
+          "title": "== so sánh tham chiếu, equals so sánh nội dung",
+          "code": "public class Main {\n    public static void main(String[] args) {\n        String a = \"java\";                 // literal: nằm trong String pool\n        String b = \"java\";                 // dùng lại đúng đối tượng trong pool\n        String c = new String(\"java\");     // new luôn tạo đối tượng mới trên heap\n        System.out.println(a == b);        // true: cùng một đối tượng\n        System.out.println(a == c);        // false: khác đối tượng dù cùng nội dung\n        System.out.println(a.equals(c));   // true: equals của String so sánh nội dung\n        Integer x = 127, y = 127;          // autoboxing dùng bộ đệm sẵn cho [-128; 127]\n        Integer m = 128, n = 128;          // ngoài bộ đệm: hai đối tượng khác nhau\n        System.out.println(x == y);        // true\n        System.out.println(m == n);        // false (cấu hình JVM mặc định)\n        System.out.println(m.equals(n));   // true\n    }\n}",
+          "output": "true\nfalse\ntrue\ntrue\nfalse\ntrue"
+        }
+      },
+      {
+        "heading": "Truyền tham số: Java chỉ truyền giá trị",
+        "bullets": [
+          "Kiểu nguyên thủy: phương thức nhận bản sao giá trị, sửa bên trong không ảnh hưởng bên ngoài.",
+          "Kiểu đối tượng: phương thức nhận bản sao của tham chiếu. Sửa thuộc tính của đối tượng thì bên ngoài thấy; gán tham số sang đối tượng mới thì bên ngoài không thấy.",
+          "Java không có truyền theo tham chiếu (pass by reference) như C++."
+        ],
+        "codeExample": {
+          "title": "Java chỉ truyền giá trị (kể cả với tham chiếu)",
+          "code": "class Box {\n    int value;\n    Box(int value) { this.value = value; }\n}\n\npublic class Main {\n    static void change(int n, Box b) {\n        n = 99;              // chỉ đổi bản sao cục bộ của n\n        b.value = 99;        // đổi đối tượng mà cả b và biến bên ngoài cùng trỏ tới\n        b = new Box(-1);     // b trỏ sang đối tượng mới, biến bên ngoài không bị ảnh hưởng\n        b.value = -1;        // chỉ sửa đối tượng mới\n    }\n\n    public static void main(String[] args) {\n        int n = 1;\n        Box box = new Box(1);\n        change(n, box);\n        System.out.println(n + \" \" + box.value);   // 1 99\n    }\n}",
+          "output": "1 99"
+        }
+      },
+      {
+        "heading": "Constructor, this và overloading",
+        "bullets": [
+          "Constructor trùng tên lớp, không có kiểu trả về, được gọi tự động khi new. Thêm kiểu trả về (kể cả void) thì nó thành phương thức thường.",
+          "Java chỉ tự sinh constructor mặc định không tham số khi lớp không khai báo constructor nào.",
+          "this.x phân biệt thuộc tính với tham số trùng tên; this(...) gọi constructor khác cùng lớp và phải là lệnh đầu tiên.",
+          "Overloading: cùng tên phương thức, khác danh sách tham số (số lượng, kiểu hoặc thứ tự); chỉ khác kiểu trả về thì không phải overload hợp lệ.",
+          "Constructor sao chép MyDate(MyDate d) tạo đối tượng mới có cùng nội dung, khác với phép gán chỉ sao chép tham chiếu."
+        ],
+        "codeExample": {
+          "title": "Constructor, this(...) và phương thức trùng tên lớp",
+          "code": "class MyDate {\n    private int day, month, year;\n\n    MyDate(int d, int m, int y) {            // đã tự viết constructor nên Java KHÔNG sinh MyDate()\n        day = d; month = m; year = y;\n    }\n\n    MyDate(MyDate other) {                   // constructor sao chép\n        this(other.day, other.month, other.year);   // this(...) phải là lệnh đầu tiên\n        System.out.println(\"copy\");\n    }\n\n    void MyDate() {                          // có kiểu trả về nên đây là PHƯƠNG THỨC thường\n        System.out.println(\"method\");\n    }\n\n    public String toString() { return day + \"/\" + month + \"/\" + year; }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        MyDate a = new MyDate(19, 9, 2014);\n        MyDate b = new MyDate(a);            // in copy\n        b.MyDate();                          // gọi phương thức trùng tên lớp, in method\n        System.out.println(b + \" \" + (a == b));\n        // MyDate c = new MyDate();          // lỗi biên dịch: không có constructor không tham số\n    }\n}",
+          "output": "copy\nmethod\n19/9/2014 false\n\nNếu bỏ comment các dòng đang bị chú thích:\nMyDate c = new MyDate();  →  lỗi biên dịch: no suitable constructor found for MyDate(no arguments)"
+        }
+      },
+      {
+        "heading": "Thành phần static",
+        "bullets": [
+          "Thuộc tính static thuộc về lớp, chỉ có một bản dùng chung cho mọi đối tượng; thường dùng làm bộ đếm.",
+          "Phương thức static gọi qua tên lớp, không có this, không truy cập trực tiếp thuộc tính hoặc phương thức instance.",
+          "Gọi static qua biến tham chiếu vẫn biên dịch được (chỉ cảnh báo) và được quyết định theo kiểu khai báo của biến.",
+          "Phạm vi truy cập: private (chỉ trong lớp), mặc định (cùng package), protected (cùng package và lớp con), public (mọi nơi)."
+        ],
+        "codeExample": {
+          "title": "Thuộc tính và phương thức static",
+          "code": "class Ticket {\n    static int issued = 0;          // một bản duy nhất, dùng chung cho mọi Ticket\n    final int number;               // mỗi đối tượng có bản riêng\n\n    Ticket() {\n        issued++;                   // tăng biến dùng chung\n        number = issued;            // gán số thứ tự cho vé này\n    }\n\n    static int total() {\n        // return number;           // lỗi biên dịch: static không truy cập trực tiếp thuộc tính instance\n        return issued;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Ticket t1 = new Ticket();\n        Ticket t2 = new Ticket();\n        // gọi static qua tên lớp là chuẩn; gọi qua biến (t1.issued) vẫn biên dịch được, chỉ có cảnh báo\n        System.out.println(t1.number + \" \" + t2.number + \" \" + Ticket.total() + \" \" + t1.issued);\n    }\n}",
+          "output": "1 2 2 2\n\nNếu bỏ comment các dòng đang bị chú thích:\nreturn number;  →  lỗi biên dịch: non-static variable number cannot be referenced from a static context"
+        }
+      }
+    ],
+    "comparisonTables": [
+      {
+        "title": "So sánh == và equals()",
+        "headers": [
+          "Tiêu chí",
+          "==",
+          "equals()"
+        ],
+        "rows": [
+          [
+            "Với kiểu nguyên thủy",
+            "So sánh giá trị",
+            "Không dùng được (không phải đối tượng)"
+          ],
+          [
+            "Với kiểu đối tượng",
+            "Có cùng trỏ một đối tượng không",
+            "So sánh nội dung theo cài đặt của lớp"
+          ],
+          [
+            "Bản mặc định trong Object",
+            "Không áp dụng",
+            "Giống hệt == (so sánh tham chiếu)"
+          ],
+          [
+            "String, Integer",
+            "Dễ đúng tình cờ do String pool và bộ đệm Integer",
+            "Luôn so sánh đúng nội dung"
+          ],
+          [
+            "Lớp tự viết",
+            "Luôn so sánh tham chiếu",
+            "Phải override equals(Object) và hashCode()"
+          ]
+        ]
+      },
+      {
+        "title": "Phạm vi truy cập",
+        "headers": [
+          "Modifier",
+          "Trong lớp",
+          "Cùng package",
+          "Lớp con khác package",
+          "Mọi nơi"
+        ],
+        "rows": [
+          [
+            "public",
+            "Có",
+            "Có",
+            "Có",
+            "Có"
+          ],
+          [
+            "protected",
+            "Có",
+            "Có",
+            "Có (qua kế thừa)",
+            "Không"
+          ],
+          [
+            "mặc định (không ghi)",
+            "Có",
+            "Có",
+            "Không",
+            "Không"
+          ],
+          [
+            "private",
+            "Có",
+            "Không",
+            "Không",
+            "Không"
+          ]
+        ]
+      },
+      {
+        "title": "Thành phần static và instance",
+        "headers": [
+          "Tiêu chí",
+          "static",
+          "instance"
+        ],
+        "rows": [
+          [
+            "Thuộc về",
+            "Lớp",
+            "Từng đối tượng"
+          ],
+          [
+            "Số bản sao",
+            "Một, dùng chung",
+            "Mỗi đối tượng một bản"
+          ],
+          [
+            "Cách gọi chuẩn",
+            "TenLop.thanhPhan",
+            "bien.thanhPhan"
+          ],
+          [
+            "Có this",
+            "Không",
+            "Có"
+          ],
+          [
+            "Truy cập thành phần instance",
+            "Không trực tiếp (lỗi biên dịch)",
+            "Được"
+          ],
+          [
+            "Chọn phương thức khi có lớp con",
+            "Theo kiểu khai báo (lúc biên dịch)",
+            "Theo đối tượng thực tế (lúc chạy)"
+          ]
+        ]
+      }
+    ],
+    "examTraps": [
+      {
+        "trap": "Tự viết constructor có tham số rồi gọi new X()",
+        "why": "Java chỉ sinh constructor mặc định khi lớp không có constructor nào; đã viết X(int) thì new X() báo lỗi biên dịch no suitable constructor found.",
+        "ruleOfThumb": "Viết constructor nào thì chỉ có constructor đó."
+      },
+      {
+        "trap": "So sánh String hoặc Integer bằng ==",
+        "why": "== so sánh tham chiếu. Literal trùng nhau dùng chung pool nên ra true, còn new String(...) hoặc Integer ngoài [-128; 127] ra false.",
+        "ruleOfThumb": "Đối tượng thì dùng equals, == chỉ để hỏi có cùng một đối tượng không."
+      },
+      {
+        "trap": "Gán lại tham số đối tượng trong phương thức",
+        "why": "Phương thức nhận bản sao tham chiếu; gán tham số sang đối tượng mới chỉ đổi bản sao, biến bên ngoài vẫn trỏ đối tượng cũ.",
+        "ruleOfThumb": "Sửa thuộc tính thì bên ngoài thấy, gán new thì không."
+      },
+      {
+        "trap": "Phương thức trùng tên lớp có kiểu trả về",
+        "why": "void MyDate() là phương thức thường, không phải constructor, nên không chạy khi new và không làm mất constructor mặc định.",
+        "ruleOfThumb": "Có kiểu trả về (kể cả void) là phương thức."
+      },
+      {
+        "trap": "this(...) hoặc super(...) không ở dòng đầu constructor",
+        "why": "Trình biên dịch yêu cầu lời gọi constructor khác phải là lệnh đầu tiên, báo call to this must be first statement in constructor.",
+        "ruleOfThumb": "this(...) và super(...) chỉ được đứng dòng đầu và chỉ một lần."
+      },
+      {
+        "trap": "Dùng thuộc tính instance trong phương thức static (kể cả main)",
+        "why": "Phương thức static không gắn với đối tượng nào nên không có this, javac báo non-static variable cannot be referenced from a static context.",
+        "ruleOfThumb": "Trong static muốn dùng instance thì phải new đối tượng trước."
+      },
+      {
+        "trap": "Viết equals(MyType o) thay vì equals(Object o)",
+        "why": "Đó là overload chứ không phải override; ArrayList.contains, HashSet gọi equals(Object) nên vẫn dùng bản so sánh tham chiếu và trả về false.",
+        "ruleOfThumb": "Luôn viết public boolean equals(Object o) kèm @Override."
+      }
+    ]
+  },
+  {
+    "chapterId": "ch3_oop_inheritance",
+    "order": 3,
+    "title": "Thừa kế và Đa hình",
+    "summary": "Chương nặng điểm nhất của phần trắc nghiệm: CODE 1 trong mọi đề đều xoay quanh kế thừa, đa hình và các ngoại lệ của đa hình. Chìa khóa là phân biệt cái gì được quyết định lúc biên dịch theo kiểu khai báo (overload, thuộc tính, static, private) và cái gì quyết định lúc chạy theo đối tượng thực tế (override), cùng thứ tự khởi tạo đối tượng và quy tắc ép kiểu.",
+    "relatedTags": [
+      "Static Hiding",
+      "Access Modifiers",
+      "Constructor Trap",
+      "Field Hiding",
+      "Private Method & Static Binding",
+      "Static vs Instance Override",
+      "Overloading vs Overriding",
+      "Full Output Trace",
+      "Downcasting & ClassCastException",
+      "Constructor Chaining",
+      "Dynamic Dispatch",
+      "Initialization Order",
+      "Override Rules",
+      "Static Members",
+      "final Keyword"
+    ],
+    "sections": [
+      {
+        "heading": "Kế thừa, super và thứ tự khởi tạo",
+        "bullets": [
+          "Java đơn kế thừa lớp (extends một lớp); mọi lớp đều kế thừa Object.",
+          "Constructor không được kế thừa. Dòng đầu của mọi constructor là this(...) hoặc super(...); không viết thì trình biên dịch tự chèn super().",
+          "Thứ tự khi new lớp con: constructor cha chạy trọn (gồm khởi tạo thuộc tính của cha) rồi mới tới bộ khởi tạo thuộc tính của lớp con, cuối cùng là thân constructor lớp con.",
+          "Constructor cha gọi một phương thức bị override thì bản của lớp con chạy, lúc đó thuộc tính lớp con (kể cả final) vẫn mang giá trị mặc định 0, null, false.",
+          "Thành phần private của cha vẫn nằm trong đối tượng con nhưng lớp con không truy cập trực tiếp; dùng getter hoặc protected."
+        ],
+        "codeExample": {
+          "title": "Thứ tự khởi tạo: constructor cha gọi phương thức bị override",
+          "code": "class Base {\n    Base() {\n        System.out.println(\"Base ctor\");    // chạy trước mọi thứ của lớp con\n        show();                             // liên kết động: gọi Derived.show()\n    }\n\n    void show() { System.out.println(\"Base.show\"); }\n}\n\nclass Derived extends Base {\n    private int x = 5;                      // chỉ được gán SAU KHI Base() chạy xong\n    private final String tag;\n\n    Derived() {\n        super();                            // viết hay không thì super() vẫn chạy đầu tiên\n        tag = \"D\";\n        System.out.println(\"Derived ctor x=\" + x + \" tag=\" + tag);\n    }\n\n    @Override\n    void show() { System.out.println(\"Derived.show x=\" + x + \" tag=\" + tag); }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Derived();\n    }\n}",
+          "output": "Base ctor\nDerived.show x=0 tag=null\nDerived ctor x=5 tag=D"
+        }
+      },
+      {
+        "heading": "Đa hình: chọn lúc biên dịch hay lúc chạy",
+        "bullets": [
+          "Override: phương thức instance cùng chữ ký ở lớp con; lời gọi được chọn lúc chạy theo đối tượng thực tế (dynamic binding).",
+          "Liên kết tĩnh (chọn lúc biên dịch theo kiểu khai báo) áp dụng cho: phương thức static, private, final, constructor, thuộc tính, và việc chọn phiên bản overload.",
+          "Một lời gọi đi qua hai bước: biên dịch chọn chữ ký (overload) theo kiểu khai báo của đối số; lúc chạy chọn bản cài đặt (override) theo đối tượng gọi.",
+          "super.m() gọi bản của lớp cha trực tiếp; không có super.super.",
+          "Thuộc tính trùng tên ở lớp con chỉ che giấu (hide) thuộc tính của cha; static trùng chữ ký chỉ che giấu, không override."
+        ],
+        "codeExample": {
+          "title": "Cái gì chọn lúc biên dịch, cái gì chọn lúc chạy",
+          "code": "class Animal {\n    String name = \"animal\";                        // field: chọn theo kiểu khai báo\n    static String kind() { return \"Animal\"; }      // static: chọn theo kiểu khai báo\n    String sound() { return \"...\"; }               // instance: chọn theo đối tượng thực tế\n    String meet(Animal a) { return \"A-A\"; }        // overload 1\n    String meet(Cat c) { return \"A-C\"; }           // overload 2\n}\n\nclass Cat extends Animal {\n    String name = \"cat\";                           // che giấu (hide) field của lớp cha\n    static String kind() { return \"Cat\"; }         // che giấu static của lớp cha\n    @Override String sound() { return \"meow\"; }\n    @Override String meet(Animal a) { return \"C-A\"; }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Animal a = new Cat();                      // kiểu khai báo Animal, đối tượng thực tế Cat\n        System.out.println(a.name);                // animal\n        System.out.println(a.kind());              // Animal\n        System.out.println(a.sound());             // meow\n        System.out.println(a.meet(a));             // C-A: overload chọn meet(Animal) theo kiểu khai báo,\n                                                   //      override chọn bản của Cat theo đối tượng thực tế\n        System.out.println(((Cat) a).name);        // cat\n    }\n}",
+          "output": "animal\nAnimal\nmeow\nC-A\ncat"
+        }
+      },
+      {
+        "heading": "Ép kiểu: upcast, downcast và instanceof",
+        "bullets": [
+          "Upcast (con sang cha) ngầm định và luôn an toàn; sau khi upcast chỉ gọi được thành viên khai báo ở kiểu cha, nhưng override vẫn chạy bản của con.",
+          "Downcast (cha sang con) phải ép tường minh. Biên dịch được nếu hai kiểu có quan hệ kế thừa; lúc chạy ném ClassCastException nếu đối tượng thật không phải lớp con đó.",
+          "Ép giữa hai lớp không có quan hệ kế thừa (anh em, hoặc sang String) là lỗi biên dịch.",
+          "Gán biến kiểu cha cho biến kiểu con mà không ép là lỗi biên dịch, kể cả khi đối tượng thật đúng là lớp con.",
+          "Kiểm tra an toàn bằng instanceof; từ Java 16 có thể viết if (s instanceof Circle c) để kiểm tra và ép một lần."
+        ],
+        "codeExample": {
+          "title": "Upcast, downcast và instanceof",
+          "code": "class Shape { }\nclass Circle extends Shape { }\nclass Square extends Shape { }\n\npublic class Main {\n    public static void main(String[] args) {\n        Shape s = new Circle();                   // upcast: ngầm định, luôn an toàn\n        Circle c = (Circle) s;                    // downcast hợp lệ vì đối tượng thật là Circle\n        System.out.println(s instanceof Square);  // false\n        // Circle bad = s;                        // lỗi biên dịch: gán cha sang con phải ép kiểu tường minh\n        // Square q2 = (Square) c;                // lỗi biên dịch: Circle và Square không có quan hệ kế thừa\n        if (s instanceof Circle circle) {         // pattern matching (Java 16+): kiểm tra và ép trong một bước\n            System.out.println(\"circle ok\");\n        }\n        Square q = (Square) s;                    // biên dịch được, nhưng chạy thì ném ClassCastException\n    }\n}",
+          "output": "false\ncircle ok\nException in thread \"main\" java.lang.ClassCastException: class Circle cannot be cast to class Square (Circle and Square are in unnamed module of loader 'app')\n\nNếu bỏ comment các dòng đang bị chú thích:\nCircle bad = s;  →  lỗi biên dịch: incompatible types: Shape cannot be converted to Circle\nSquare q2 = (Square) c;  →  lỗi biên dịch: incompatible types: Circle cannot be converted to Square"
+        }
+      },
+      {
+        "heading": "Quy tắc override, final và mức truy cập",
+        "bullets": [
+          "Không được thu hẹp mức truy cập khi override (public xuống protected là lỗi); được nới rộng (protected lên public).",
+          "Kiểu trả về phải giống hoặc là kiểu con (covariant return).",
+          "Không được ném checked exception mới hoặc rộng hơn bản của cha; unchecked thì tùy ý.",
+          "Phương thức final không override được; lớp final không kế thừa được; thuộc tính final chỉ gán đúng một lần.",
+          "Phương thức instance không được trùng chữ ký phương thức static của cha và ngược lại; @Override đặt lên static là lỗi biên dịch."
+        ],
+        "codeExample": {
+          "title": "Quy tắc override: mức truy cập, final, static",
+          "code": "class Parent {\n    protected void open() { }               // protected\n    void close() { }                        // mặc định (package-private)\n    final void lock() { }                   // final: cấm override\n    static void info() { }\n}\n\nclass Child extends Parent {\n    @Override public void open() { }        // OK: nới rộng protected lên public\n    // @Override private void close() { }   // LỖI: thu hẹp mức truy cập\n    // void lock() { }                      // LỖI: lock() trong Parent là final\n    // @Override static void info() { }     // LỖI: static không được gắn @Override\n    // void info() { }                      // LỖI: instance không được trùng chữ ký static của cha\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        new Child().open();\n        System.out.println(\"compiled\");\n    }\n}",
+          "output": "compiled\n\nNếu bỏ comment các dòng đang bị chú thích:\n@Override private void close() { }  →  lỗi biên dịch: close() in Child cannot override close() in Parent\nvoid lock() { }  →  lỗi biên dịch: lock() in Child cannot override lock() in Parent\n@Override static void info() { }  →  lỗi biên dịch: static methods cannot be annotated with @Override\nvoid info() { }  →  lỗi biên dịch: info() in Child cannot override info() in Parent"
+        }
+      }
+    ],
+    "comparisonTables": [
+      {
+        "title": "Override, Overload, Static Hiding và Field Hiding",
+        "headers": [
+          "Tiêu chí",
+          "Override",
+          "Overload",
+          "Static method hiding",
+          "Field hiding"
+        ],
+        "rows": [
+          [
+            "Điều kiện",
+            "Phương thức instance cùng chữ ký ở lớp con",
+            "Cùng tên, khác danh sách tham số",
+            "Cùng chữ ký, cả hai đều static",
+            "Lớp con khai báo thuộc tính trùng tên"
+          ],
+          [
+            "Quyết định lúc",
+            "Chạy",
+            "Biên dịch",
+            "Biên dịch",
+            "Biên dịch"
+          ],
+          [
+            "Dựa vào",
+            "Đối tượng thực tế",
+            "Kiểu khai báo của đối số",
+            "Kiểu khai báo của biến hoặc biểu thức",
+            "Kiểu khai báo của biến hoặc biểu thức"
+          ],
+          [
+            "Gắn @Override",
+            "Nên dùng",
+            "Lỗi biên dịch (không override gì)",
+            "Lỗi biên dịch",
+            "Không áp dụng"
+          ],
+          [
+            "Kiểu trả về",
+            "Giống hoặc kiểu con",
+            "Tùy ý",
+            "Giống hoặc kiểu con",
+            "Tùy ý"
+          ],
+          [
+            "Mức truy cập ở lớp con",
+            "Không được hẹp hơn",
+            "Tùy ý",
+            "Không được hẹp hơn",
+            "Tùy ý"
+          ],
+          [
+            "Gọi bản của lớp cha",
+            "super.m()",
+            "Gọi đúng chữ ký kia",
+            "Cha.m()",
+            "super.f hoặc ((Cha) this).f"
+          ]
+        ]
+      },
+      {
+        "title": "Liên kết tĩnh và liên kết động",
+        "headers": [
+          "Tiêu chí",
+          "Liên kết tĩnh (static binding)",
+          "Liên kết động (dynamic binding)"
+        ],
+        "rows": [
+          [
+            "Áp dụng cho",
+            "static, private, final, constructor, thuộc tính, chọn overload",
+            "Phương thức instance có thể override"
+          ],
+          [
+            "Thời điểm",
+            "Biên dịch",
+            "Chạy"
+          ],
+          [
+            "Dựa vào",
+            "Kiểu khai báo",
+            "Đối tượng thực tế"
+          ],
+          [
+            "Ví dụ Animal a = new Cat()",
+            "a.name, a.kind() dùng bản của Animal",
+            "a.sound() dùng bản của Cat"
+          ]
+        ]
+      },
+      {
+        "title": "Upcast và downcast",
+        "headers": [
+          "Tiêu chí",
+          "Upcast (con sang cha)",
+          "Downcast (cha sang con)"
+        ],
+        "rows": [
+          [
+            "Cú pháp",
+            "Ngầm định: Animal a = cat;",
+            "Bắt buộc ép: Cat c = (Cat) a;"
+          ],
+          [
+            "An toàn",
+            "Luôn an toàn",
+            "Chỉ khi đối tượng thật là Cat hoặc lớp con của Cat"
+          ],
+          [
+            "Lỗi biên dịch khi",
+            "Không bao giờ",
+            "Hai kiểu không có quan hệ kế thừa, hoặc quên ép"
+          ],
+          [
+            "Lỗi lúc chạy",
+            "Không",
+            "ClassCastException nếu đối tượng thật không phù hợp"
+          ],
+          [
+            "Gọi được",
+            "Thành viên của kiểu cha (override vẫn chạy bản con)",
+            "Cả thành viên riêng của lớp con"
+          ]
+        ]
+      }
+    ],
+    "examTraps": [
+      {
+        "trap": "Constructor lớp cha gọi phương thức bị override",
+        "why": "Đối tượng đã là lớp con nên lời gọi liên kết động sang bản của con, nhưng thuộc tính của con chưa được khởi tạo nên đọc ra 0, null hoặc false (kể cả thuộc tính final).",
+        "ruleOfThumb": "Trong constructor cha, mọi thuộc tính của con đều đang là giá trị mặc định."
+      },
+      {
+        "trap": "Thuộc tính trùng tên ở lớp con (field hiding)",
+        "why": "Thuộc tính không đa hình; d.label lấy theo kiểu khai báo của d, ((Con) d).label mới lấy của lớp con.",
+        "ruleOfThumb": "Field và static nhìn kiểu bên trái, phương thức instance nhìn đối tượng bên phải."
+      },
+      {
+        "trap": "Gọi static qua biến và gắn @Override lên static",
+        "why": "Phương thức static chỉ bị che giấu nên a.info() chọn theo kiểu khai báo; @Override trên static là lỗi biên dịch, bỏ static ở lớp con cũng là lỗi biên dịch.",
+        "ruleOfThumb": "Static không bao giờ đa hình."
+      },
+      {
+        "trap": "Overload với đối số có kiểu khai báo là lớp cha",
+        "why": "Trình biên dịch chọn phiên bản overload theo kiểu khai báo của đối số, không theo đối tượng thật; sau đó mới tới bước override lúc chạy.",
+        "ruleOfThumb": "Overload hỏi kiểu khai báo, override hỏi đối tượng thật."
+      },
+      {
+        "trap": "Lớp con viết phương thức trùng tên với phương thức private của cha",
+        "why": "Private không được kế thừa nên không có override; lời gọi bên trong lớp cha vẫn gắn cứng vào bản private của cha. Lớp con khai báo public cũng không lỗi.",
+        "ruleOfThumb": "Private không override, gọi trong lớp cha thì luôn ra bản của cha."
+      },
+      {
+        "trap": "Downcast một đối tượng cha thật",
+        "why": "(Con) new Cha() biên dịch được vì có quan hệ kế thừa, nhưng lúc chạy ném ClassCastException. Ép giữa hai lớp anh em hoặc gán cha cho con không ép mới là lỗi biên dịch.",
+        "ruleOfThumb": "Có quan hệ kế thừa: lỗi lúc chạy. Không có quan hệ: lỗi biên dịch."
+      },
+      {
+        "trap": "Thu hẹp mức truy cập khi override",
+        "why": "public xuống protected, hoặc mặc định xuống private khi override là lỗi biên dịch attempting to assign weaker access privileges; nới rộng thì hợp lệ.",
+        "ruleOfThumb": "Override chỉ được mở rộng cửa, không được khép cửa."
+      },
+      {
+        "trap": "Lớp cha không có constructor không tham số",
+        "why": "Constructor con không gọi super(...) tường minh thì trình biên dịch chèn super(), không khớp constructor nào của cha nên lỗi biên dịch.",
+        "ruleOfThumb": "Cha không có X() thì mọi constructor của con phải gọi super(...) có đối số."
+      },
+      {
+        "trap": "Biến đếm static ở constructor cha khi constructor con ném ngoại lệ",
+        "why": "Constructor cha đã chạy xong và tăng biến đếm trước khi constructor con ném ngoại lệ, nên biến đếm vẫn tăng dù đối tượng không tạo thành công.",
+        "ruleOfThumb": "Cha chạy trước, việc cha đã làm không bị hoàn tác."
+      }
+    ]
+  },
+  {
+    "chapterId": "ch4_abstract_interface_generics",
+    "order": 4,
+    "title": "Lớp trừu tượng, Giao diện và Lập trình tổng quát",
+    "summary": "Chương cung cấp kiến thức cho CODE 2 (interface, generic có cận trên, factory) và cho Bài 2 tự luận (chọn abstract class hay interface). Đề hay bẫy ở việc khởi tạo lớp abstract, tham số kiểu vi phạm cận trên, tính bất biến của generic, wildcard và phương thức default, static trong interface.",
+    "relatedTags": [
+      "Generic Invariance & Bounds",
+      "Default Method & Dynamic Dispatch",
+      "Interface Static Method",
+      "Wildcard ? extends",
+      "Abstract & Anonymous Class",
+      "Wildcard ? super",
+      "Raw Types & Erasure"
+    ],
+    "sections": [
+      {
+        "heading": "Lớp trừu tượng",
+        "bullets": [
+          "abstract class không thể new, kể cả khi không có phương thức abstract nào; vẫn dùng làm kiểu khai báo được.",
+          "Có thể có thuộc tính, constructor (gọi qua super), phương thức thường và phương thức abstract.",
+          "Lớp con phải cài đặt mọi phương thức abstract, nếu không chính nó phải khai báo abstract.",
+          "Phương thức abstract không có thân và không thể là private, static hoặc final.",
+          "Template method: phương thức cụ thể ở lớp cha gọi các bước abstract do lớp con cài đặt."
+        ],
+        "codeExample": {
+          "title": "Lớp trừu tượng và template method",
+          "code": "abstract class Shape {\n    protected final String name;\n\n    Shape(String name) { this.name = name; }      // lớp abstract vẫn có constructor\n\n    abstract double area();                        // không có thân, lớp con bắt buộc cài đặt\n\n    String describe() {                            // template method: dùng phương thức trừu tượng\n        return name + \":\" + area();\n    }\n}\n\nclass Rect extends Shape {\n    private final double w, h;\n\n    Rect(double w, double h) {\n        super(\"rect\");\n        this.w = w;\n        this.h = h;\n    }\n\n    @Override double area() { return w * h; }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Shape s = new Rect(2, 3);                  // kiểu abstract dùng làm kiểu khai báo: hợp lệ\n        System.out.println(s.describe());          // rect:6.0\n        // Shape t = new Shape(\"x\");               // lỗi biên dịch: Shape là abstract, không new được\n    }\n}",
+          "output": "rect:6.0\n\nNếu bỏ comment các dòng đang bị chú thích:\nShape t = new Shape(\"x\");  →  lỗi biên dịch: Shape is abstract; cannot be instantiated"
+        }
+      },
+      {
+        "heading": "Interface: hợp đồng hành vi",
+        "bullets": [
+          "Phương thức không có thân ngầm định là public abstract; thuộc tính ngầm định là public static final (hằng số).",
+          "Lớp cài đặt phải khai báo public khi cài đặt phương thức của interface, thiếu public là lỗi thu hẹp mức truy cập.",
+          "default method có thân, được kế thừa và override được; static method không được kế thừa, chỉ gọi qua TenInterface.m().",
+          "Một lớp implements nhiều interface; interface extends nhiều interface. Hai interface có default trùng chữ ký thì lớp phải override, có thể gọi X.super.m().",
+          "Nếu lớp cha và interface cùng có phương thức trùng chữ ký thì bản của lớp được ưu tiên."
+        ],
+        "codeExample": {
+          "title": "Interface: hằng số, default, static và xung đột default",
+          "code": "interface Greeter {\n    int MAX = 3;                                      // ngầm định public static final\n    String name();                                    // ngầm định public abstract\n    default String greet() { return \"Hi \" + name(); } // có thân, lớp cài đặt được thừa hưởng\n    static String version() { return \"v1\"; }          // chỉ gọi được qua Greeter.version()\n}\n\ninterface Polite {\n    default String greet() { return \"Kính chào\"; }\n}\n\nclass Bot implements Greeter, Polite {\n    public String name() { return \"Bot\"; }           // bắt buộc public\n    @Override\n    public String greet() {                           // hai interface cùng default greet(): bắt buộc override\n        return Greeter.super.greet() + \" / \" + Polite.super.greet();\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Bot b = new Bot();\n        System.out.println(b.greet());\n        System.out.println(Greeter.version() + \" \" + Greeter.MAX);\n        // System.out.println(Bot.version());         // lỗi biên dịch: static của interface không được kế thừa\n        // Greeter.MAX = 5;                           // lỗi biên dịch: hằng số final\n    }\n}",
+          "output": "Hi Bot / Kính chào\nv1 3\n\nNếu bỏ comment các dòng đang bị chú thích:\nSystem.out.println(Bot.version());  →  lỗi biên dịch: cannot find symbol\nGreeter.MAX = 5;  →  lỗi biên dịch: cannot assign a value to static final variable MAX"
+        }
+      },
+      {
+        "heading": "Lập trình tổng quát và cận trên",
+        "bullets": [
+          "Lớp tổng quát class Box<T>, phương thức tổng quát <T> T pick(T a, T b); đối số kiểu phải là kiểu tham chiếu (Integer chứ không phải int).",
+          "Cận trên <T extends B>: T phải là B hoặc kiểu con (B có thể là lớp hoặc interface); nhờ đó gọi được phương thức của B trên T mà không cần ép kiểu.",
+          "Kiểm tra kiểu diễn ra lúc biên dịch; lúc chạy thông tin kiểu bị xóa (type erasure).",
+          "Không được new T(), new T[n] và không dùng instanceof với kiểu tổng quát cụ thể."
+        ],
+        "codeExample": {
+          "title": "Lớp và phương thức tổng quát có cận trên",
+          "code": "import java.util.ArrayList;\nimport java.util.List;\n\ninterface Scored { double score(); }\n\nclass Player implements Scored {\n    private final String name;\n    private final double s;\n    Player(String name, double s) { this.name = name; this.s = s; }\n    public double score() { return s; }\n    public String toString() { return name; }\n}\n\nclass Board<T extends Scored> {                       // T phải là Scored hoặc kiểu con của Scored\n    private final List<T> items = new ArrayList<>();\n    void add(T t) { items.add(t); }\n    T best() {\n        T top = items.get(0);\n        for (T t : items) if (t.score() > top.score()) top = t;   // gọi score() không cần ép kiểu nhờ cận trên\n        return top;\n    }\n}\n\npublic class Main {\n    static <T extends Comparable<T>> T max(T a, T b) {  // phương thức tổng quát\n        return a.compareTo(b) >= 0 ? a : b;\n    }\n\n    public static void main(String[] args) {\n        Board<Player> b = new Board<>();\n        b.add(new Player(\"An\", 7.5));\n        b.add(new Player(\"Binh\", 9.0));\n        System.out.println(b.best() + \" \" + max(\"kiwi\", \"apple\") + \" \" + max(3, 8));\n        // Board<String> bad = new Board<>();           // lỗi biên dịch: String không cài đặt Scored\n        // Board<int> p;                                // lỗi biên dịch: đối số kiểu phải là kiểu tham chiếu\n    }\n}",
+          "output": "Binh kiwi 8\n\nNếu bỏ comment các dòng đang bị chú thích:\nBoard<String> bad = new Board<>();  →  lỗi biên dịch: type argument String is not within bounds of type-variable T\nBoard<int> p;  →  lỗi biên dịch: unexpected type"
+        }
+      },
+      {
+        "heading": "Wildcard và tính bất biến",
+        "bullets": [
+          "Generic bất biến: List<Integer> không phải kiểu con của List<Number> dù Integer là con của Number.",
+          "? extends T: nhận danh sách của T hoặc kiểu con, đọc ra được T, không thêm được phần tử (trừ null).",
+          "? super T: nhận danh sách của T hoặc kiểu cha, thêm được T, đọc ra chỉ là Object.",
+          "Mẹo PECS: Producer dùng extends, Consumer dùng super."
+        ],
+        "codeExample": {
+          "title": "Tính bất biến của generic và wildcard",
+          "code": "import java.util.ArrayList;\nimport java.util.List;\n\npublic class Main {\n    static double sum(List<? extends Number> nums) {      // nhận List<Integer>, List<Double>...: chỉ để ĐỌC\n        double s = 0;\n        for (Number n : nums) s += n.doubleValue();\n        // nums.add(1);                                    // lỗi biên dịch: không thêm được vào ? extends\n        return s;\n    }\n\n    static void fill(List<? super Integer> out) {         // nhận List<Integer>, List<Number>, List<Object>: để GHI\n        out.add(1);\n        out.add(2);\n    }\n\n    public static void main(String[] args) {\n        List<Integer> ints = new ArrayList<>(List.of(3, 4));\n        List<Number> nums = new ArrayList<>();\n        fill(nums);                                        // Number là kiểu cha của Integer\n        fill(ints);\n        System.out.println(sum(ints) + \" \" + nums);        // 10.0 [1, 2]\n        // List<Number> x = ints;                          // lỗi biên dịch: generic bất biến\n    }\n}",
+          "output": "10.0 [1, 2]\n\nNếu bỏ comment các dòng đang bị chú thích:\nnums.add(1);  →  lỗi biên dịch: incompatible types: int cannot be converted to CAP#1\nList<Number> x = ints;  →  lỗi biên dịch: incompatible types: List<Integer> cannot be converted to List<Number>"
+        }
+      }
+    ],
+    "comparisonTables": [
+      {
+        "title": "Abstract class và Interface",
+        "headers": [
+          "Tiêu chí",
+          "abstract class",
+          "interface"
+        ],
+        "rows": [
+          [
+            "Thuộc tính",
+            "Thuộc tính instance với mọi mức truy cập",
+            "Chỉ hằng số public static final"
+          ],
+          [
+            "Constructor",
+            "Có (gọi qua super)",
+            "Không có"
+          ],
+          [
+            "Phương thức",
+            "abstract và phương thức thường, mọi mức truy cập",
+            "abstract (public), default, static, private (từ Java 9)"
+          ],
+          [
+            "Kế thừa",
+            "Một lớp chỉ extends một lớp",
+            "Một lớp implements nhiều interface"
+          ],
+          [
+            "Quan hệ diễn đạt",
+            "is-a: cùng họ, chia sẻ trạng thái và code",
+            "can-do: khả năng cắt ngang nhiều nhánh"
+          ],
+          [
+            "Dùng khi",
+            "Các lớp con có thuộc tính và logic chung, cần template method",
+            "Cần đa kế thừa kiểu, hoán đổi hành vi (Strategy), tách khả năng nhỏ"
+          ],
+          [
+            "new trực tiếp",
+            "Không",
+            "Không (trừ lớp ẩn danh hoặc lambda)"
+          ]
+        ]
+      },
+      {
+        "title": "Các dạng extends, super và ? trong generic",
+        "headers": [
+          "Cú pháp",
+          "Ý nghĩa",
+          "Đọc phần tử ra",
+          "Thêm phần tử vào",
+          "Ví dụ đối số hợp lệ"
+        ],
+        "rows": [
+          [
+            "<T extends B>",
+            "Khai báo tham số kiểu có cận trên",
+            "Kiểu T (gọi được phương thức của B)",
+            "Kiểu T",
+            "Board<Player> khi Player cài đặt B"
+          ],
+          [
+            "List<? extends B>",
+            "Danh sách của B hoặc một kiểu con chưa biết",
+            "Kiểu B",
+            "Không (trừ null)",
+            "List<B>, List<ConCuaB>"
+          ],
+          [
+            "List<? super B>",
+            "Danh sách của B hoặc một kiểu cha",
+            "Object",
+            "B và kiểu con của B",
+            "List<B>, List<Object>"
+          ],
+          [
+            "List<?>",
+            "Danh sách của kiểu bất kỳ",
+            "Object",
+            "Không (trừ null)",
+            "Mọi List"
+          ]
+        ]
+      },
+      {
+        "title": "default method và static method trong interface",
+        "headers": [
+          "Tiêu chí",
+          "default method",
+          "static method"
+        ],
+        "rows": [
+          [
+            "Được lớp cài đặt kế thừa",
+            "Có",
+            "Không"
+          ],
+          [
+            "Cách gọi",
+            "Qua đối tượng: obj.m()",
+            "Qua tên interface: I.m()"
+          ],
+          [
+            "Override",
+            "Được, và phải khai báo public",
+            "Không (khai báo trùng tên ở lớp chỉ là phương thức khác)"
+          ],
+          [
+            "Hai interface trùng chữ ký",
+            "Lớp bắt buộc override, gọi I.super.m() nếu cần",
+            "Không xung đột"
+          ]
+        ]
+      }
+    ],
+    "examTraps": [
+      {
+        "trap": "new một lớp abstract",
+        "why": "Lớp abstract không được khởi tạo kể cả khi không có phương thức abstract nào; javac báo X is abstract; cannot be instantiated. Dùng làm kiểu khai báo thì hợp lệ.",
+        "ruleOfThumb": "abstract đứng trước class là cấm new."
+      },
+      {
+        "trap": "Lớp con không cài đặt đủ phương thức abstract",
+        "why": "Lớp cụ thể kế thừa phương thức abstract mà không cài đặt sẽ bị báo is not abstract and does not override abstract method.",
+        "ruleOfThumb": "Còn sót một abstract là lớp phải abstract."
+      },
+      {
+        "trap": "Cài đặt phương thức interface mà quên public",
+        "why": "Phương thức trong interface ngầm định public, cài đặt không ghi public là thu hẹp mức truy cập nên lỗi biên dịch.",
+        "ruleOfThumb": "Cài đặt interface: luôn public."
+      },
+      {
+        "trap": "Gọi static method của interface qua lớp cài đặt hoặc qua đối tượng",
+        "why": "Static của interface không được kế thừa: Measurable.source() hợp lệ, Reading.source() báo cannot find symbol. Khác với static của lớp cha.",
+        "ruleOfThumb": "Static của interface chỉ gọi bằng đúng tên interface."
+      },
+      {
+        "trap": "Đối số kiểu vi phạm cận trên",
+        "why": "Với class Board<T extends Scored>, Board<String> là lỗi biên dịch type argument is not within bounds. Interface vẫn dùng làm đối số kiểu được, ví dụ Board<Scored>.",
+        "ruleOfThumb": "Kiểm tra đối số kiểu có extends hoặc implements cận trên không."
+      },
+      {
+        "trap": "Gán generic của lớp con cho generic của lớp cha",
+        "why": "Generic bất biến: Station<Reading> s = new Station<Temperature>() và List<Number> x = listInteger đều là lỗi biên dịch.",
+        "ruleOfThumb": "Có wildcard mới co giãn được, không có wildcard là phải khớp chính xác."
+      },
+      {
+        "trap": "Thêm phần tử vào List<? extends T>",
+        "why": "Trình biên dịch không biết danh sách thật là của kiểu con nào nên cấm add, báo cannot be converted to CAP#1.",
+        "ruleOfThumb": "extends chỉ đọc, super mới ghi."
+      },
+      {
+        "trap": "Hai interface cùng default method",
+        "why": "Lớp implements cả hai mà không override sẽ lỗi biên dịch types I and J are incompatible (kế thừa hai default không liên quan).",
+        "ruleOfThumb": "Trùng default thì tự override và chọn bằng I.super.m()."
+      },
+      {
+        "trap": "new T() hoặc dùng kiểu nguyên thủy làm đối số kiểu",
+        "why": "Do type erasure, trình biên dịch không biết T cụ thể nên không tạo được đối tượng hay mảng T; Board<int> cũng lỗi vì đối số kiểu phải là kiểu tham chiếu.",
+        "ruleOfThumb": "Generic chỉ nhận lớp bọc: Integer, Double, không phải int, double."
+      }
+    ]
+  },
+  {
+    "chapterId": "ch5_1_data_structures",
+    "order": 5,
+    "title": "Cấu trúc dữ liệu trong Java: Object, String, mảng và Collections",
+    "summary": "Kiến thức nền cho CODE 2: xử lý chuỗi khi đọc dữ liệu CSV, chọn List, Set, Map và đọc đúng output khi in collection. Đề thường bẫy ở tính bất biến của String, cặp equals và hashCode khi dùng HashSet, HashMap, thứ tự phần tử của từng loại Map, Set và các danh sách không sửa được.",
+    "relatedTags": [
+      "Unmodifiable View",
+      "finally & TreeMap",
+      "String.split Edge Case",
+      "Iterator & ConcurrentModificationException",
+      "List API Traps",
+      "Sorting & TreeMap",
+      "equals & hashCode",
+      "Map API",
+      "String & StringBuilder",
+      "Arrays Utility",
+      "Deque & LinkedList",
+      "HashMap & HashSet",
+      "Math & Wrapper",
+      "Stack & Queue",
+      "String Methods",
+      "StringBuffer"
+    ],
+    "sections": [
+      {
+        "heading": "Lớp Object: equals, hashCode, toString",
+        "bullets": [
+          "Mọi lớp kế thừa Object; các phương thức hay override là equals(Object), hashCode(), toString().",
+          "HashSet, HashMap tìm phần tử bằng hashCode() trước rồi equals(); override equals mà không override hashCode thì có thể không tìm thấy.",
+          "Hai đối tượng equals nhau bắt buộc có cùng hashCode (chiều ngược lại không bắt buộc).",
+          "println(obj) và phép nối chuỗi tự gọi toString(); chưa override thì in dạng TenLop@hash, in mảng ra dạng [I@hash."
+        ],
+        "codeExample": {
+          "title": "equals, hashCode, toString và HashSet",
+          "code": "import java.util.HashSet;\nimport java.util.List;\nimport java.util.Objects;\nimport java.util.Set;\n\nclass Point {\n    final int x, y;\n    Point(int x, int y) { this.x = x; this.y = y; }\n\n    @Override public boolean equals(Object o) {                    // chữ ký bắt buộc: equals(Object)\n        if (!(o instanceof Point p)) return false;\n        return x == p.x && y == p.y;\n    }\n    @Override public int hashCode() { return Objects.hash(x, y); } // phải đi kèm equals\n    @Override public String toString() { return \"(\" + x + \",\" + y + \")\"; }\n}\n\nclass RawPoint {                                                   // KHÔNG override equals/hashCode\n    final int x;\n    RawPoint(int x) { this.x = x; }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Set<Point> a = new HashSet<>(List.of(new Point(1, 2)));\n        System.out.println(a.contains(new Point(1, 2)));           // true\n        Set<RawPoint> b = new HashSet<>();\n        b.add(new RawPoint(1));\n        b.add(new RawPoint(1));\n        System.out.println(b.size());                              // 2: equals mặc định so sánh tham chiếu\n        System.out.println(new Point(3, 4));                       // println tự gọi toString()\n    }\n}",
+          "output": "true\n2\n(3,4)"
+        }
+      },
+      {
+        "heading": "String, StringBuilder và tách chuỗi",
+        "bullets": [
+          "String bất biến: toUpperCase, concat, replace, trim đều trả về chuỗi mới; không gán lại thì biến cũ không đổi.",
+          "StringBuilder và StringBuffer sửa trực tiếp trên đối tượng; StringBuffer có đồng bộ (an toàn đa luồng) nên chậm hơn.",
+          "split nhận biểu thức chính quy: các ký tự đặc biệt như dấu chấm, dấu sổ đứng phải escape; các chuỗi rỗng ở cuối kết quả bị loại bỏ.",
+          "Integer.parseInt, Double.parseDouble ném NumberFormatException khi chuỗi sai định dạng (kể cả có khoảng trắng chưa trim hoặc chuỗi rỗng).",
+          "compareTo trả về số âm, 0 hoặc dương; dùng để sắp xếp theo thứ tự từ điển."
+        ],
+        "codeExample": {
+          "title": "String bất biến, StringBuilder và split",
+          "code": "public class Main {\n    public static void main(String[] args) {\n        String s = \"java\";\n        s.toUpperCase();                                   // tạo chuỗi mới rồi bỏ đi, s không đổi\n        System.out.println(s);                             // java\n        s = s.concat(\"!\");                                 // phải gán lại mới thấy thay đổi\n        StringBuilder sb = new StringBuilder(\"ab\");\n        sb.append(\"cd\").reverse();                         // sửa trực tiếp trên chính đối tượng\n        System.out.println(s + \" \" + sb);                  // java! dcba\n        System.out.println(\"a,b,,\".split(\",\").length);    // 2: chuỗi rỗng ở CUỐI bị loại bỏ\n        System.out.println(\"a,,b\".split(\",\").length);     // 3: chuỗi rỗng ở GIỮA vẫn giữ\n        System.out.println(\"a.b\".split(\".\").length);      // 0: \".\" là regex khớp mọi ký tự\n        System.out.println(\" 7 \".trim() + Integer.parseInt(\" 7 \".trim()));   // 77: nối chuỗi\n        System.out.println(\"B\".compareTo(\"A\"));            // 1 (dương: B đứng sau A)\n    }\n}",
+          "output": "java\njava! dcba\n2\n3\n0\n77\n1"
+        }
+      },
+      {
+        "heading": "Mảng và lớp Arrays",
+        "bullets": [
+          "Kích thước mảng cố định khi tạo; phần tử mặc định là 0, false hoặc null.",
+          "Lấy kích thước: mảng dùng thuộc tính length, String dùng length(), Collection dùng size().",
+          "Chỉ số hợp lệ từ 0 đến length - 1; vượt ra ngoài ném ArrayIndexOutOfBoundsException.",
+          "Mảng là đối tượng: gán mảng chỉ sao chép tham chiếu; sao chép nội dung dùng System.arraycopy, Arrays.copyOf hoặc clone().",
+          "Arrays.sort sắp xếp tại chỗ; Arrays.toString để in nội dung; Arrays.binarySearch yêu cầu mảng đã sắp xếp."
+        ],
+        "codeExample": {
+          "title": "Mảng, giá trị mặc định và lớp Arrays",
+          "code": "import java.util.Arrays;\n\npublic class Main {\n    public static void main(String[] args) {\n        int[] a = new int[3];                         // phần tử mặc định là 0\n        String[] names = new String[2];               // phần tử mặc định là null\n        int[] b = {5, 1, 4};\n        Arrays.sort(b);                               // sắp xếp tại chỗ, không tạo mảng mới\n        System.out.println(Arrays.toString(a) + \" \" + names[0] + \" \" + Arrays.toString(b));\n        System.out.println(b.length + \" \" + \"abc\".length());   // mảng: thuộc tính length; String: phương thức length()\n        int[] c = b;                                  // c và b cùng trỏ một mảng\n        c[0] = 99;\n        System.out.println(b[0]);                     // 99\n        System.out.println(b[3]);                     // chỉ số hợp lệ là 0..2: ném ArrayIndexOutOfBoundsException\n    }\n}",
+          "output": "[0, 0, 0] null [1, 4, 5]\n3 3\n99\nException in thread \"main\" java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3"
+        }
+      },
+      {
+        "heading": "Collections: List, Set, Map",
+        "bullets": [
+          "List có thứ tự và cho trùng lặp (ArrayList truy cập theo chỉ số nhanh, LinkedList thêm xóa ở đầu nhanh).",
+          "Set không trùng lặp: HashSet không đảm bảo thứ tự, LinkedHashSet theo thứ tự chèn, TreeSet tăng dần.",
+          "Map ánh xạ khóa duy nhất sang giá trị: put khóa trùng thì thay giá trị, get khóa không có trả về null; getOrDefault, merge giúp đếm gọn.",
+          "List.of, Set.of, Map.of và Collections.unmodifiableList trả về danh sách không sửa được: gọi add hay remove ném UnsupportedOperationException lúc chạy.",
+          "Không xóa phần tử trong vòng for-each của chính danh sách đó (ConcurrentModificationException); dùng Iterator.remove() hoặc removeIf."
+        ],
+        "codeExample": {
+          "title": "Map, List và danh sách bất biến",
+          "code": "import java.util.ArrayList;\nimport java.util.LinkedHashMap;\nimport java.util.List;\nimport java.util.Map;\nimport java.util.TreeMap;\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, Integer> m = new LinkedHashMap<>();   // giữ thứ tự chèn\n        m.put(\"b\", 1);\n        m.put(\"a\", 2);\n        m.put(\"b\", 3);                                     // khóa trùng: thay giá trị, giữ vị trí cũ\n        System.out.println(m + \" \" + m.get(\"z\"));          // {b=3, a=2} null\n        System.out.println(new TreeMap<>(m));              // {a=2, b=3}: TreeMap sắp theo khóa\n        List<Integer> list = new ArrayList<>(List.of(10, 20, 30));\n        list.remove(1);                                    // remove(int index): xóa phần tử ở VỊ TRÍ 1\n        list.remove(Integer.valueOf(10));                  // remove(Object): xóa GIÁ TRỊ 10\n        System.out.println(list);                          // [30]\n        List<String> fixed = List.of(\"x\", \"y\");\n        try {\n            fixed.add(\"z\");                                // List.of tạo danh sách bất biến\n        } catch (UnsupportedOperationException e) {\n            System.out.println(\"immutable\");\n        }\n    }\n}",
+          "output": "{b=3, a=2} null\n{a=2, b=3}\n[30]\nimmutable"
+        }
+      }
+    ],
+    "comparisonTables": [
+      {
+        "title": "String, StringBuilder và StringBuffer",
+        "headers": [
+          "Tiêu chí",
+          "String",
+          "StringBuilder",
+          "StringBuffer"
+        ],
+        "rows": [
+          [
+            "Sửa nội dung",
+            "Không, mỗi thao tác tạo đối tượng mới",
+            "Có, sửa tại chỗ",
+            "Có, sửa tại chỗ"
+          ],
+          [
+            "An toàn đa luồng",
+            "Có (vì bất biến)",
+            "Không",
+            "Có (phương thức synchronized)"
+          ],
+          [
+            "Nối chuỗi trong vòng lặp",
+            "Chậm, tạo nhiều đối tượng tạm",
+            "Nhanh nhất",
+            "Chậm hơn StringBuilder một chút"
+          ],
+          [
+            "equals so sánh",
+            "Nội dung",
+            "Tham chiếu (không override equals)",
+            "Tham chiếu (không override equals)"
+          ]
+        ]
+      },
+      {
+        "title": "Các cài đặt thường gặp của List, Set, Map",
+        "headers": [
+          "Cài đặt",
+          "Thứ tự khi duyệt hoặc in",
+          "Trùng lặp",
+          "Ghi chú"
+        ],
+        "rows": [
+          [
+            "ArrayList",
+            "Theo chỉ số (thứ tự thêm)",
+            "Cho phép",
+            "Truy cập get(i) nhanh"
+          ],
+          [
+            "LinkedList",
+            "Theo chỉ số (thứ tự thêm)",
+            "Cho phép",
+            "Thêm xóa ở đầu, cuối nhanh"
+          ],
+          [
+            "HashSet",
+            "Không đảm bảo",
+            "Không",
+            "Dựa vào hashCode và equals"
+          ],
+          [
+            "LinkedHashSet",
+            "Thứ tự chèn",
+            "Không",
+            "Như HashSet nhưng giữ thứ tự"
+          ],
+          [
+            "TreeSet",
+            "Tăng dần",
+            "Không",
+            "Phần tử phải Comparable hoặc có Comparator"
+          ],
+          [
+            "HashMap",
+            "Không đảm bảo",
+            "Khóa duy nhất",
+            "Khóa trùng thì thay giá trị"
+          ],
+          [
+            "LinkedHashMap",
+            "Thứ tự chèn khóa",
+            "Khóa duy nhất",
+            "Put khóa trùng giữ vị trí cũ"
+          ],
+          [
+            "TreeMap",
+            "Khóa tăng dần",
+            "Khóa duy nhất",
+            "In ra theo thứ tự khóa, không theo thứ tự chèn"
+          ]
+        ]
+      },
+      {
+        "title": "Danh sách không sửa được",
+        "headers": [
+          "Cách tạo",
+          "add, remove",
+          "set",
+          "Có phải bản sao không"
+        ],
+        "rows": [
+          [
+            "List.of(...)",
+            "UnsupportedOperationException",
+            "UnsupportedOperationException",
+            "Là danh sách độc lập, không chứa null"
+          ],
+          [
+            "Arrays.asList(arr)",
+            "UnsupportedOperationException",
+            "Được (ghi xuống mảng gốc)",
+            "Không, là view của mảng"
+          ],
+          [
+            "Collections.unmodifiableList(list)",
+            "UnsupportedOperationException",
+            "UnsupportedOperationException",
+            "Không, là view: list gốc đổi thì view thấy"
+          ],
+          [
+            "new ArrayList<>(list)",
+            "Được",
+            "Được",
+            "Có, bản sao sửa tự do"
+          ]
+        ]
+      }
+    ],
+    "examTraps": [
+      {
+        "trap": "Gọi phương thức của String mà không gán lại",
+        "why": "String bất biến, s.toUpperCase() trả về chuỗi mới; không gán lại thì s vẫn như cũ.",
+        "ruleOfThumb": "Với String, không có dấu = là không có thay đổi."
+      },
+      {
+        "trap": "split bỏ chuỗi rỗng ở cuối và split theo dấu chấm",
+        "why": "\"R;DN;\".split(\";\") cho 2 phần tử chứ không phải 3; \"a.b\".split(\".\") cho mảng rỗng vì dấu chấm là regex khớp mọi ký tự.",
+        "ruleOfThumb": "Rỗng ở cuối bị cắt; ký tự đặc biệt phải viết \"\\\\.\"."
+      },
+      {
+        "trap": "Truy cập phần tử thiếu sau khi split",
+        "why": "Dòng thiếu trường làm f[1] ném ArrayIndexOutOfBoundsException, ngoại lệ này không bị catch NumberFormatException bắt.",
+        "ruleOfThumb": "Thiếu trường là AIOOBE, sai định dạng số mới là NFE."
+      },
+      {
+        "trap": "Override equals nhưng không override hashCode (hoặc viết sai chữ ký equals)",
+        "why": "HashSet, HashMap so hashCode trước; hai đối tượng bằng nhau nhưng hashCode khác thì contains trả về false và Set chứa trùng.",
+        "ruleOfThumb": "equals và hashCode luôn đi theo cặp."
+      },
+      {
+        "trap": "Map.put khóa trùng và Map.get khóa không tồn tại",
+        "why": "put khóa trùng thay giá trị nhưng giữ vị trí cũ (LinkedHashMap); get khóa không có trả về null, gán null vào biến int sẽ ném NullPointerException.",
+        "ruleOfThumb": "Khóa trùng: thay giá trị, giữ chỗ. Khóa thiếu: null."
+      },
+      {
+        "trap": "Nhầm thứ tự in của TreeMap, HashMap, LinkedHashMap",
+        "why": "TreeMap in theo khóa tăng dần bất kể thứ tự chèn; HashMap không đảm bảo thứ tự; chỉ LinkedHashMap theo thứ tự chèn.",
+        "ruleOfThumb": "Tree sắp xếp, Linked giữ thứ tự, Hash tùy ý."
+      },
+      {
+        "trap": "Sửa danh sách không sửa được",
+        "why": "List.of, Arrays.asList (thêm xóa) và Collections.unmodifiableList ném UnsupportedOperationException lúc chạy; trình biên dịch không báo lỗi vì kiểu vẫn là List.",
+        "ruleOfThumb": "Lỗi này chỉ xuất hiện lúc chạy, không bao giờ lúc biên dịch."
+      },
+      {
+        "trap": "list.remove với List<Integer>",
+        "why": "remove(1) xóa phần tử ở vị trí 1, remove(Integer.valueOf(1)) mới xóa giá trị 1.",
+        "ruleOfThumb": "Số int là chỉ số, đối tượng Integer là giá trị."
+      },
+      {
+        "trap": "Xóa phần tử trong vòng for-each",
+        "why": "Iterator phát hiện danh sách bị sửa giữa chừng nên ném ConcurrentModificationException.",
+        "ruleOfThumb": "Muốn xóa khi duyệt thì dùng removeIf hoặc Iterator.remove()."
+      }
+    ]
+  },
+  {
+    "chapterId": "ch5_2_exceptions_io",
+    "order": 6,
+    "title": "Xử lý ngoại lệ và luồng vào ra",
+    "summary": "Ngoại lệ có mặt trong cả ba đoạn code của đề: CODE 1 ném IllegalArgumentException, CODE 2 đọc và parse dữ liệu (NumberFormatException, ArrayIndexOutOfBoundsException, IOException), CODE 3 bọc ngoại lệ của task trong ExecutionException. Cần nắm cây phân cấp, checked và unchecked, thứ tự catch, luồng chạy của finally và try-with-resources.",
+    "relatedTags": [
+      "Exception Hierarchy",
+      "Catch Order",
+      "Checked Exception",
+      "finally & TreeMap",
+      "String.split Edge Case",
+      "ExecutionException Wrapping",
+      "try-with-resources",
+      "try-catch-finally Flow",
+      "Byte & Data Streams",
+      "Custom & Wrapped Exception",
+      "Exception in Override",
+      "File & Directory",
+      "RandomAccessFile",
+      "Reader & Writer",
+      "Scanner",
+      "Serialization"
+    ],
+    "sections": [
+      {
+        "heading": "Cây phân cấp, checked và unchecked",
+        "bullets": [
+          "Throwable có hai nhánh: Error (lỗi hệ thống như OutOfMemoryError) và Exception; RuntimeException là nhánh con của Exception.",
+          "Unchecked gồm RuntimeException, Error và lớp con của chúng; còn lại là checked và bắt buộc phải catch hoặc khai báo throws.",
+          "NumberFormatException là lớp con của IllegalArgumentException; IllegalStateException thì không.",
+          "Ngoại lệ tự định nghĩa extends Exception là checked, extends RuntimeException là unchecked; nên có constructor nhận message và gọi super(msg).",
+          "Một khối catch bắt được ngoại lệ đúng kiểu và mọi lớp con của kiểu đó."
+        ],
+        "codeExample": {
+          "title": "Checked, unchecked và bắt theo lớp cha",
+          "code": "class BadDataException extends Exception {          // kế thừa Exception: checked\n    BadDataException(String msg) { super(msg); }\n}\n\npublic class Main {\n    static int parse(String s) throws BadDataException {   // checked phải khai báo throws\n        if (s.isBlank()) throw new BadDataException(\"empty\");\n        return Integer.parseInt(s.trim());          // có thể ném NumberFormatException (unchecked)\n    }\n\n    public static void main(String[] args) {\n        String[] inputs = {\"12\", \"x\", \" \"};\n        for (String in : inputs) {\n            try {\n                System.out.println(parse(in));\n            } catch (IllegalArgumentException e) {  // bắt được NumberFormatException vì là lớp con\n                System.out.println(\"IAE \" + e.getClass().getSimpleName());\n            } catch (BadDataException e) {\n                System.out.println(\"BAD \" + e.getMessage());\n            }\n        }\n    }\n}",
+          "output": "12\nIAE NumberFormatException\nBAD empty"
+        }
+      },
+      {
+        "heading": "try, catch, finally: luồng thực thi",
+        "bullets": [
+          "Khi có ngoại lệ, phần còn lại của try bị bỏ qua; JVM xét các catch từ trên xuống, vào khối đầu tiên khớp kiểu.",
+          "catch lớp con phải đứng trước catch lớp cha, ngược lại là lỗi biên dịch has already been caught.",
+          "finally chạy trong mọi trường hợp: try xong bình thường, ngoại lệ đã bị bắt, ngoại lệ không bị bắt (chạy finally rồi ngoại lệ mới lan ra), kể cả khi try hoặc catch có return.",
+          "return trong try chốt giá trị trước khi finally chạy; return trong finally sẽ đè giá trị đó và nuốt luôn ngoại lệ đang lan ra.",
+          "Multi-catch catch (A | B e) chỉ dùng cho các kiểu không có quan hệ kế thừa."
+        ],
+        "codeExample": {
+          "title": "finally luôn chạy, giá trị return đã được chốt",
+          "code": "public class Main {\n    static int test() {\n        int x = 1;\n        try {\n            return x;                    // giá trị trả về (1) được chốt tại đây\n        } finally {\n            x = 99;                      // finally vẫn chạy nhưng không đổi giá trị đã chốt\n            System.out.println(\"finally\");\n        }\n    }\n\n    static String flow(String s) {\n        try {\n            int n = Integer.parseInt(s);\n            return \"ok \" + n;\n        } catch (NumberFormatException e) {\n            return \"bad\";\n        } finally {\n            System.out.print(\"[f] \");    // chạy trước khi giá trị được trả cho nơi gọi\n        }\n    }\n\n    public static void main(String[] args) {\n        System.out.println(test());\n        System.out.println(flow(\"5\"));\n        System.out.println(flow(\"x\"));\n    }\n}",
+          "output": "finally\n1\n[f] ok 5\n[f] bad"
+        }
+      },
+      {
+        "heading": "throw, throws, ném lại và override",
+        "bullets": [
+          "throw ném một đối tượng ngoại lệ trong thân phương thức; throws khai báo các loại ngoại lệ checked mà phương thức có thể ném.",
+          "Có thể bắt rồi ném lại, hoặc bọc checked thành unchecked bằng new RuntimeException(msg, e) và lấy lại nguyên nhân qua getCause().",
+          "Khi override: được bỏ bớt hoặc thu hẹp checked exception, không được thêm checked exception mới hoặc rộng hơn; unchecked thì tùy ý.",
+          "Catch một checked exception mà khối try không thể ném (ví dụ IOException) là lỗi biên dịch; riêng catch Exception luôn được phép."
+        ],
+        "codeExample": {
+          "title": "Bọc ngoại lệ và quy tắc throws khi override",
+          "code": "import java.io.IOException;\n\nclass Reader {\n    void read() throws IOException { throw new IOException(\"disk\"); }\n}\n\nclass SafeReader extends Reader {\n    @Override\n    void read() { }                                  // OK: bỏ bớt checked exception\n}\n\nclass FileReaderX extends Reader {\n    @Override\n    void read() throws java.io.FileNotFoundException { }   // OK: hẹp hơn (lớp con của IOException)\n}\n\nclass WrongReader extends Reader {\n    // @Override void read() throws Exception { }   // LỖI: Exception rộng hơn IOException\n}\n\npublic class Main {\n    static void load() {\n        try {\n            new Reader().read();\n        } catch (IOException e) {\n            throw new RuntimeException(\"load failed\", e);   // bọc checked thành unchecked, giữ nguyên nhân\n        }\n    }\n\n    public static void main(String[] args) {\n        try {\n            load();\n        } catch (RuntimeException e) {\n            System.out.println(e.getMessage() + \" <- \" + e.getCause().getMessage());\n        }\n        new SafeReader().read();                    // không cần try: SafeReader.read() không ném checked\n        System.out.println(\"done\");\n    }\n}",
+          "output": "load failed <- disk\ndone\n\nNếu bỏ comment các dòng đang bị chú thích:\n@Override void read() throws Exception { }  →  lỗi biên dịch: read() in WrongReader cannot override read() in Reader"
+        }
+      },
+      {
+        "heading": "Luồng vào ra và try-with-resources",
+        "bullets": [
+          "Đọc văn bản theo dòng: BufferedReader bọc FileReader hoặc StringReader; readLine() trả về null khi hết dữ liệu.",
+          "Ghi văn bản: FileWriter, PrintWriter; đọc nhanh số và từ: Scanner (hasNextInt, nextInt...).",
+          "try-with-resources try (R r = ...) tự gọi close() khi rời khối (kể cả khi có ngoại lệ), tài nguyên phải cài đặt AutoCloseable.",
+          "Phần lớn thao tác I/O ném IOException (checked) nên phương thức phải catch hoặc throws; FileNotFoundException là lớp con của IOException.",
+          "Ghi đối tượng ra tệp bằng ObjectOutputStream yêu cầu lớp cài đặt Serializable."
+        ],
+        "codeExample": {
+          "title": "BufferedReader, readLine và try-with-resources",
+          "code": "import java.io.BufferedReader;\nimport java.io.IOException;\nimport java.io.StringReader;\n\npublic class Main {\n    public static void main(String[] args) throws IOException {   // readLine() có thể ném IOException (checked)\n        String text = \"An;8\\n\\nBinh;x\\nChi\";\n        try (BufferedReader br = new BufferedReader(new StringReader(text))) {   // tự close() khi ra khỏi khối\n            String line;\n            while ((line = br.readLine()) != null) {      // hết dữ liệu thì readLine() trả về null\n                if (line.isBlank()) continue;             // bỏ qua dòng trống\n                String[] f = line.split(\";\");\n                // Dòng Chi không có dấu ; nên f chỉ có 1 phần tử: f[1] ném ArrayIndexOutOfBoundsException,\n                // ngoại lệ này KHÔNG bị catch NumberFormatException bắt nên chương trình dừng\n                try {\n                    System.out.println(f[0] + \"=\" + Integer.parseInt(f[1]));\n                } catch (NumberFormatException e) {\n                    System.out.println(\"skip \" + f[0]);\n                }\n            }\n        }\n    }\n}",
+          "output": "An=8\nskip Binh\nException in thread \"main\" java.lang.ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1"
+        }
+      }
+    ],
+    "comparisonTables": [
+      {
+        "title": "Checked và unchecked exception",
+        "headers": [
+          "Tiêu chí",
+          "Checked",
+          "Unchecked"
+        ],
+        "rows": [
+          [
+            "Lớp cha",
+            "Exception (trừ nhánh RuntimeException)",
+            "RuntimeException, Error"
+          ],
+          [
+            "Bắt buộc catch hoặc throws",
+            "Có, thiếu là lỗi biên dịch",
+            "Không"
+          ],
+          [
+            "Ví dụ",
+            "IOException, FileNotFoundException, InterruptedException, ExecutionException, lớp tự định nghĩa extends Exception",
+            "NullPointerException, IllegalArgumentException, NumberFormatException, ArrayIndexOutOfBoundsException, ClassCastException, IllegalStateException, ArithmeticException, UnsupportedOperationException"
+          ],
+          [
+            "Thường do",
+            "Sự cố bên ngoài dự đoán được (tệp, mạng, luồng)",
+            "Lỗi lập trình hoặc dữ liệu đầu vào sai"
+          ],
+          [
+            "Khi override",
+            "Không được ném mới hoặc rộng hơn bản của cha",
+            "Tùy ý"
+          ]
+        ]
+      },
+      {
+        "title": "throw và throws",
+        "headers": [
+          "Tiêu chí",
+          "throw",
+          "throws"
+        ],
+        "rows": [
+          [
+            "Vị trí",
+            "Trong thân phương thức",
+            "Trong khai báo phương thức"
+          ],
+          [
+            "Theo sau là",
+            "Một đối tượng ngoại lệ: throw new X(...)",
+            "Danh sách lớp ngoại lệ: throws X, Y"
+          ],
+          [
+            "Tác dụng",
+            "Ném ngoại lệ ngay lập tức",
+            "Báo cho nơi gọi phải xử lý"
+          ],
+          [
+            "Số lượng",
+            "Một ngoại lệ mỗi lần",
+            "Nhiều lớp"
+          ]
+        ]
+      },
+      {
+        "title": "finally chạy khi nào",
+        "headers": [
+          "Tình huống",
+          "finally có chạy",
+          "Kết quả sau cùng"
+        ],
+        "rows": [
+          [
+            "try chạy hết, không ngoại lệ",
+            "Có",
+            "Tiếp tục sau khối try"
+          ],
+          [
+            "Ngoại lệ bị một catch bắt",
+            "Có, sau catch",
+            "Tiếp tục sau khối try"
+          ],
+          [
+            "Ngoại lệ không catch nào bắt",
+            "Có",
+            "Ngoại lệ lan ra nơi gọi sau khi finally chạy"
+          ],
+          [
+            "return trong try hoặc catch",
+            "Có, trước khi trả về",
+            "Trả về giá trị đã chốt (finally sửa biến nguyên thủy không ảnh hưởng)"
+          ],
+          [
+            "return trong finally",
+            "Có",
+            "Đè giá trị trả về và nuốt ngoại lệ đang lan ra"
+          ],
+          [
+            "System.exit() trong try",
+            "Không",
+            "JVM dừng ngay"
+          ]
+        ]
+      }
+    ],
+    "examTraps": [
+      {
+        "trap": "catch lớp cha đứng trước catch lớp con",
+        "why": "Khối catch lớp con phía sau không bao giờ tới được, javac báo exception X has already been caught.",
+        "ruleOfThumb": "Bắt con trước, bắt cha sau."
+      },
+      {
+        "trap": "Gọi phương thức ném checked exception mà không catch, không throws",
+        "why": "Trình biên dịch kiểm tra checked exception ngay lúc biên dịch, báo unreported exception; must be caught or declared to be thrown.",
+        "ruleOfThumb": "Thấy throws X với X là checked thì nơi gọi phải xử lý."
+      },
+      {
+        "trap": "catch một checked exception mà try không thể ném",
+        "why": "catch (IOException e) quanh đoạn code không có thao tác I/O là lỗi biên dịch is never thrown in body of corresponding try statement.",
+        "ruleOfThumb": "Chỉ catch Exception là luôn hợp lệ."
+      },
+      {
+        "trap": "Nghĩ NumberFormatException không bị catch IllegalArgumentException bắt",
+        "why": "NumberFormatException kế thừa IllegalArgumentException nên catch IAE bắt được; ngược lại IllegalStateException không thuộc nhánh này nên lan ra ngoài sau khi finally chạy.",
+        "ruleOfThumb": "NFE là con của IAE; ISE thì không."
+      },
+      {
+        "trap": "Nghĩ finally không chạy khi có return",
+        "why": "finally luôn chạy trước khi giá trị được trả về; giá trị kiểu nguyên thủy đã chốt ở return nên sửa biến trong finally không đổi kết quả.",
+        "ruleOfThumb": "return chốt giá trị, finally vẫn chạy, chỉ return trong finally mới đè."
+      },
+      {
+        "trap": "Override ném checked exception rộng hơn",
+        "why": "Lớp con khai báo throws Exception khi bản của cha chỉ throws IOException là lỗi biên dịch vì phá vỡ đa hình (vi phạm LSP).",
+        "ruleOfThumb": "Lớp con được hứa ít hơn, không được dọa nhiều hơn."
+      },
+      {
+        "trap": "Multi-catch hai kiểu có quan hệ kế thừa",
+        "why": "catch (NumberFormatException | IllegalArgumentException e) là lỗi biên dịch Alternatives in a multi-catch statement cannot be related by subclassing.",
+        "ruleOfThumb": "Multi-catch chỉ ghép các kiểu không cha con."
+      },
+      {
+        "trap": "Đọc message của ExecutionException",
+        "why": "Future.get() bọc ngoại lệ của task; e.getMessage() trả về dạng java.lang.IllegalStateException: jam, còn e.getCause().getMessage() mới là jam.",
+        "ruleOfThumb": "Muốn message gốc thì getCause() trước."
+      }
+    ]
+  },
+  {
+    "chapterId": "ch6_design_patterns",
+    "order": 7,
+    "title": "Mẫu thiết kế và nguyên lý thiết kế (SOLID)",
+    "summary": "Phục vụ trực tiếp Bài 2 (thiết kế mở rộng ít sửa mã cũ) và Bài 4 (refactor code smell), đồng thời có câu trắc nghiệm về vai trò của lớp factory trong CODE 2. Cần nhận ra smell dẫn tới từng mẫu, gọi đúng tên nguyên lý SOLID bị vi phạm và nêu được hạn chế còn lại của thiết kế mới.",
+    "relatedTags": [
+      "Design Pattern Recognition"
+    ],
+    "sections": [
+      {
+        "heading": "Nhóm khởi tạo: Singleton, Factory Method, Abstract Factory, Prototype",
+        "bullets": [
+          "Mẫu thiết kế chia ba nhóm: khởi tạo (tạo đối tượng), cấu trúc (tổ chức lớp và đối tượng), hành vi (phân công trách nhiệm).",
+          "Singleton: constructor private, thuộc tính static giữ đối tượng duy nhất, getInstance() tạo ở lần gọi đầu; bản lazy đơn giản không an toàn đa luồng.",
+          "Simple factory gom các lệnh new và if-else chọn lớp về một chỗ; Factory Method để lớp con quyết định lớp cụ thể qua phương thức tạo trừu tượng.",
+          "Abstract Factory tạo cả một họ đối tượng đi cùng nhau (ví dụ giao diện Windows và Mac); Prototype tạo đối tượng mới bằng cách sao chép đối tượng mẫu.",
+          "Một lớp chỉ có phương thức static không phải là Singleton; lớp parse CSV thành đối tượng là một factory đơn giản."
+        ],
+        "codeExample": {
+          "title": "Singleton và Simple Factory",
+          "code": "import java.util.HashMap;\nimport java.util.Map;\n\nclass Config {\n    private static Config instance;                   // giữ đối tượng duy nhất\n    private final Map<String, String> values = new HashMap<>();\n\n    private Config() { values.put(\"currency\", \"VND\"); }   // private: bên ngoài không new được\n\n    static Config getInstance() {                     // lần đầu tạo, các lần sau trả lại đối tượng cũ\n        if (instance == null) instance = new Config();\n        return instance;\n    }\n\n    String get(String key) { return values.get(key); }\n}\n\ninterface Shape { double area(); }\n\nclass Circle implements Shape {\n    private final double r;\n    Circle(double r) { this.r = r; }\n    public double area() { return Math.PI * r * r; }\n}\n\nclass Square implements Shape {\n    private final double a;\n    Square(double a) { this.a = a; }\n    public double area() { return a * a; }\n}\n\nclass ShapeFactory {                                  // gom logic tạo đối tượng về một chỗ\n    static Shape fromCsv(String line) {               // ví dụ dòng: square,3\n        String[] f = line.split(\",\");\n        double v = Double.parseDouble(f[1]);\n        return f[0].equals(\"circle\") ? new Circle(v) : new Square(v);\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println(Config.getInstance() == Config.getInstance());   // true: cùng một đối tượng\n        System.out.println(Config.getInstance().get(\"currency\"));\n        System.out.println(ShapeFactory.fromCsv(\"square,3\").area());       // 9.0\n        // Config c = new Config();                                        // lỗi biên dịch: constructor private\n    }\n}",
+          "output": "true\nVND\n9.0\n\nNếu bỏ comment các dòng đang bị chú thích:\nConfig c = new Config();  →  lỗi biên dịch: Config() has private access in Config"
+        }
+      },
+      {
+        "heading": "Nhóm cấu trúc: Adapter, Composite, Decorator",
+        "bullets": [
+          "Adapter: bọc một lớp có sẵn (không sửa được) để nó khớp interface mà hệ thống cần.",
+          "Composite: phần tử đơn (lá) và phần tử chứa (thư mục) cùng một interface, phần tử chứa gọi đệ quy xuống con, client không cần instanceof.",
+          "Decorator: lớp bọc cùng interface với thành phần gốc, giữ tham chiếu tới thành phần bên trong, ủy quyền rồi thêm hành vi; tránh bùng nổ lớp con cho mọi tổ hợp tính năng."
+        ],
+        "codeExample": {
+          "title": "Decorator: bọc chồng để cộng thêm tính năng",
+          "code": "interface Coffee {\n    long cost();\n    String desc();\n}\n\nclass Espresso implements Coffee {                    // thành phần gốc\n    public long cost() { return 30000; }\n    public String desc() { return \"espresso\"; }\n}\n\nabstract class CoffeeDecorator implements Coffee {    // decorator cũng LÀ một Coffee\n    protected final Coffee inner;                     // và CHỨA một Coffee khác\n    CoffeeDecorator(Coffee inner) { this.inner = inner; }\n}\n\nclass Milk extends CoffeeDecorator {\n    Milk(Coffee c) { super(c); }\n    public long cost() { return inner.cost() + 5000; }        // ủy quyền cho lớp bên trong rồi cộng thêm\n    public String desc() { return inner.desc() + \"+milk\"; }\n}\n\nclass Sugar extends CoffeeDecorator {\n    Sugar(Coffee c) { super(c); }\n    public long cost() { return inner.cost() + 2000; }\n    public String desc() { return inner.desc() + \"+sugar\"; }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Coffee c = new Sugar(new Milk(new Milk(new Espresso())));   // tổ hợp tùy ý lúc chạy, không cần lớp MilkMilkSugar\n        System.out.println(c.desc() + \" = \" + c.cost());\n    }\n}",
+          "output": "espresso+milk+milk+sugar = 42000"
+        }
+      },
+      {
+        "heading": "Strategy và State: thay if-else, switch bằng đa hình",
+        "bullets": [
+          "Strategy: mỗi thuật toán (cách tính phí, cách giảm giá, định dạng xuất) là một lớp cài đặt chung interface; client giữ interface và có thể đổi lúc chạy.",
+          "State: mỗi trạng thái là một lớp; hành vi và trạng thái kế tiếp do chính lớp trạng thái quyết định, thay cho switch theo mã trạng thái.",
+          "Thường đi kèm một factory hoặc registry (Map từ mã sang đối tượng) để thay chỗ if-else chọn lớp.",
+          "Hai mẫu này là kết quả của kỹ thuật refactor Replace Conditional with Polymorphism và hay được dùng trong Bài 4."
+        ],
+        "codeExample": {
+          "title": "Strategy và State thay cho if-else/switch",
+          "code": "import java.util.Map;\n\ninterface DiscountStrategy { long apply(long price); }       // Strategy: mỗi cách tính là một lớp\n\nclass NoDiscount implements DiscountStrategy {\n    public long apply(long price) { return price; }\n}\n\nclass PercentOff implements DiscountStrategy {\n    private final int pct;\n    PercentOff(int pct) { this.pct = pct; }\n    public long apply(long price) { return price * (100 - pct) / 100; }\n}\n\nclass Checkout {\n    private final DiscountStrategy strategy;                  // phụ thuộc abstraction, không phụ thuộc lớp cụ thể\n    Checkout(DiscountStrategy strategy) { this.strategy = strategy; }\n    long total(long price) { return strategy.apply(price); }  // không còn if-else theo loại khách\n}\n\ninterface DoorState {                                         // State: mỗi trạng thái là một lớp\n    DoorState push();\n    String name();\n}\n\nclass Closed implements DoorState {\n    public DoorState push() { return new Open(); }            // trạng thái tự quyết định trạng thái kế tiếp\n    public String name() { return \"CLOSED\"; }\n}\n\nclass Open implements DoorState {\n    public DoorState push() { return new Closed(); }\n    public String name() { return \"OPEN\"; }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Map<String, DiscountStrategy> registry = Map.of(\"NONE\", new NoDiscount(), \"VIP\", new PercentOff(20));\n        System.out.println(new Checkout(registry.get(\"VIP\")).total(100000));   // 80000\n        DoorState s = new Closed().push();\n        System.out.println(s.name() + \" -> \" + s.push().name());               // OPEN -> CLOSED\n    }\n}",
+          "output": "80000\nOPEN -> CLOSED"
+        }
+      },
+      {
+        "heading": "Nguyên lý thiết kế: SOLID, DRY, KISS, YAGNI",
+        "bullets": [
+          "SRP: một lớp chỉ có một lý do để thay đổi. OCP: mở để mở rộng, đóng với sửa đổi.",
+          "LSP: lớp con phải thay thế được lớp cha mà không làm sai kỳ vọng của code dùng lớp cha.",
+          "ISP: không ép client phụ thuộc vào phương thức nó không dùng (tách interface nhỏ). DIP: module cấp cao và cấp thấp cùng phụ thuộc abstraction.",
+          "DRY: không lặp code. KISS: giữ đơn giản. YAGNI: không làm trước thứ chưa cần."
+        ],
+        "codeExample": {
+          "title": "Vi phạm LSP: lớp con phá kỳ vọng của lớp cha",
+          "code": "class Rect {\n    protected int w, h;\n    void setWidth(int w) { this.w = w; }\n    void setHeight(int h) { this.h = h; }\n    int area() { return w * h; }\n}\n\nclass Square extends Rect {                         // về toán học, hình vuông là hình chữ nhật...\n    @Override void setWidth(int w) { this.w = w; this.h = w; }\n    @Override void setHeight(int h) { this.w = h; this.h = h; }\n}\n\npublic class Main {\n    static int resize(Rect r) {                     // code viết cho Rect, kỳ vọng diện tích 5 * 4 = 20\n        r.setWidth(5);\n        r.setHeight(4);\n        return r.area();\n    }\n\n    public static void main(String[] args) {\n        System.out.println(resize(new Rect()) + \" \" + resize(new Square()));   // 20 16: Square không thay thế được Rect\n    }\n}",
+          "output": "20 16"
+        }
+      }
+    ],
+    "comparisonTables": [
+      {
+        "title": "Từ smell trong code tới mẫu thiết kế",
+        "headers": [
+          "Dấu hiệu trong code",
+          "Mẫu thiết kế",
+          "Nhóm",
+          "Ý tưởng cốt lõi"
+        ],
+        "rows": [
+          [
+            "Nhiều nơi tự tạo tài nguyên dùng chung (kết nối CSDL, cấu hình)",
+            "Singleton",
+            "Khởi tạo",
+            "Constructor private + getInstance()"
+          ],
+          [
+            "if-else hoặc switch quyết định new lớp nào",
+            "Simple Factory / Factory Method",
+            "Khởi tạo",
+            "Gom việc tạo về một chỗ, client chỉ biết interface"
+          ],
+          [
+            "Phải đảm bảo các đối tượng cùng một dòng đi với nhau",
+            "Abstract Factory",
+            "Khởi tạo",
+            "Một factory tạo cả họ sản phẩm"
+          ],
+          [
+            "Tạo mới tốn kém, cần nhân bản từ mẫu",
+            "Prototype",
+            "Khởi tạo",
+            "Sao chép đối tượng mẫu"
+          ],
+          [
+            "Thư viện tốt nhưng sai hình dạng interface",
+            "Adapter",
+            "Cấu trúc",
+            "Lớp bọc chuyển đổi lời gọi"
+          ],
+          [
+            "instanceof phân biệt phần tử đơn và phần tử chứa",
+            "Composite",
+            "Cấu trúc",
+            "Lá và hộp cùng interface, duyệt đệ quy"
+          ],
+          [
+            "Bùng nổ lớp con cho mọi tổ hợp tính năng, nhiều tham số boolean",
+            "Decorator",
+            "Cấu trúc",
+            "Bọc chồng các lớp cùng interface"
+          ],
+          [
+            "if-else hoặc switch chọn thuật toán theo loại",
+            "Strategy",
+            "Hành vi",
+            "Mỗi thuật toán một lớp, hoán đổi được"
+          ],
+          [
+            "switch theo mã trạng thái, hành vi đổi theo trạng thái",
+            "State",
+            "Hành vi",
+            "Mỗi trạng thái một lớp, tự chuyển trạng thái"
+          ]
+        ]
+      },
+      {
+        "title": "Năm nguyên lý SOLID",
+        "headers": [
+          "Nguyên lý",
+          "Phát biểu ngắn",
+          "Dấu hiệu vi phạm hay gặp trong đề",
+          "Cách sửa thường dùng"
+        ],
+        "rows": [
+          [
+            "SRP",
+            "Một lớp, một lý do để thay đổi",
+            "Lớp vừa tính toán vừa định dạng, in hoặc lưu; phương thức vừa tính giá vừa cập nhật điểm",
+            "Extract Class, tách service"
+          ],
+          [
+            "OCP",
+            "Mở để mở rộng, đóng với sửa đổi",
+            "if-else, switch, instanceof theo loại; thêm loại mới phải sửa lớp cũ",
+            "Đa hình, Strategy, Factory, Decorator"
+          ],
+          [
+            "LSP",
+            "Lớp con thay thế được lớp cha",
+            "Lớp con ném ngoại lệ rộng hơn, làm sai kỳ vọng (Square extends Rect), override rỗng hoặc ném UnsupportedOperationException",
+            "Thiết kế lại cây kế thừa, tách interface"
+          ],
+          [
+            "ISP",
+            "Không ép phụ thuộc phương thức không dùng",
+            "Interface quá lớn buộc lớp cài đặt phương thức vô nghĩa",
+            "Tách thành nhiều interface nhỏ theo khả năng"
+          ],
+          [
+            "DIP",
+            "Phụ thuộc abstraction, không phụ thuộc chi tiết",
+            "Lớp cấp cao new trực tiếp lớp cụ thể, tham số là lớp cụ thể",
+            "Nhận interface qua constructor"
+          ]
+        ]
+      },
+      {
+        "title": "Simple Factory, Factory Method, Abstract Factory",
+        "headers": [
+          "Tiêu chí",
+          "Simple Factory",
+          "Factory Method",
+          "Abstract Factory"
+        ],
+        "rows": [
+          [
+            "Cấu trúc",
+            "Một phương thức (thường static) chọn lớp bằng if-else hoặc registry",
+            "Lớp cha khai báo phương thức tạo trừu tượng, lớp con cài đặt",
+            "Interface factory có nhiều phương thức tạo, mỗi factory cụ thể tạo một họ"
+          ],
+          [
+            "Thêm loại sản phẩm mới",
+            "Sửa factory hoặc thêm một dòng đăng ký",
+            "Thêm lớp con creator mới",
+            "Thêm factory cụ thể cho họ mới"
+          ],
+          [
+            "Thuộc 23 mẫu GoF",
+            "Không",
+            "Có",
+            "Có"
+          ]
+        ]
+      }
+    ],
+    "examTraps": [
+      {
+        "trap": "Gọi lớp chỉ có phương thức static là Singleton",
+        "why": "Singleton phải có constructor private và một đối tượng duy nhất trả về qua getInstance(); lớp tiện ích toàn static không tạo đối tượng nào.",
+        "ruleOfThumb": "Không có getInstance() và constructor private thì không phải Singleton."
+      },
+      {
+        "trap": "Nhầm lớp parse CSV với Adapter hoặc Decorator",
+        "why": "Lớp nhận chuỗi và trả về đối tượng phù hợp là factory đơn giản; Adapter chuyển interface, Decorator bọc cùng interface để thêm hành vi.",
+        "ruleOfThumb": "Nhận diện mẫu theo mục đích, không theo tên lớp."
+      },
+      {
+        "trap": "Chỉ đổi if-else thành switch khi refactor",
+        "why": "switch vẫn phải sửa mỗi khi thêm loại mới nên vẫn vi phạm OCP; cần đa hình (Strategy, State) và một nơi tạo đối tượng tập trung.",
+        "ruleOfThumb": "Còn rẽ nhánh theo loại là còn vi phạm OCP."
+      },
+      {
+        "trap": "Nói thiết kế mới không còn hạn chế",
+        "why": "Factory hoặc registry vẫn ánh xạ chuỗi sang lớp nên thêm loại mới vẫn phải đăng ký, mã sai chỉ phát hiện lúc chạy, số lớp tăng; đề luôn yêu cầu nêu hạn chế.",
+        "ruleOfThumb": "Luôn nêu ít nhất hai hạn chế: nơi đăng ký và số lượng lớp."
+      },
+      {
+        "trap": "Nhầm Strategy với State",
+        "why": "Strategy do client chọn và các chiến lược độc lập; State do chính đối tượng trạng thái chuyển sang trạng thái kế tiếp sau mỗi hành động.",
+        "ruleOfThumb": "Ai đổi hành vi: client đổi là Strategy, trạng thái tự đổi là State."
+      },
+      {
+        "trap": "Dùng kế thừa cho mọi tổ hợp tính năng",
+        "why": "Mỗi tổ hợp một lớp con (MilkCoffee, MilkSugarCoffee...) làm số lớp tăng theo cấp số nhân; Decorator tổ hợp lúc chạy.",
+        "ruleOfThumb": "Tính năng cộng dồn tùy ý thì nghĩ tới Decorator."
+      },
+      {
+        "trap": "Lớp con ném checked exception rộng hơn lớp cha (ví dụ LSP trong slide)",
+        "why": "DBConnection.connect() throws Exception override Connection.connect() throws IOException là lỗi biên dịch; về thiết kế, code dùng Connection không thể bắt đủ ngoại lệ.",
+        "ruleOfThumb": "Lớp con không được đòi hỏi nhiều hơn lớp cha."
+      },
+      {
+        "trap": "Singleton lazy trong môi trường đa luồng",
+        "why": "Hai thread cùng thấy instance == null có thể tạo hai đối tượng; cần getInstance() synchronized hoặc khởi tạo sẵn (eager).",
+        "ruleOfThumb": "Lazy + nhiều thread = phải đồng bộ."
+      }
+    ]
+  },
+  {
+    "chapterId": "ch7_concurrency",
+    "order": 8,
+    "title": "Đa luồng: ExecutorService, Callable, Future và đồng bộ",
+    "summary": "CODE 3 của mọi đề: ExecutorService, Callable, Future, invokeAll, synchronized và shutdown. Câu hỏi luôn xoay quanh ba ý: kết quả nào xác định và kết quả nào phụ thuộc lịch chạy thread, lời gọi nào chặn và lời gọi nào không, ngoại lệ của task lộ ra ở đâu.",
+    "relatedTags": [
+      "invokeAll & Task Exception",
+      "Lambda Capture",
+      "Future.get & Shared State",
+      "ExecutionException Wrapping",
+      "Runnable vs Callable",
+      "Future.get Blocking Scope",
+      "Race Condition & Output",
+      "Synchronization Fix",
+      "shutdown vs awaitTermination",
+      "Rejected Task after shutdown",
+      "ExecutorService Basics",
+      "Future & Cancellation",
+      "Locks & Monitors",
+      "Thread Lifecycle",
+      "invokeAny",
+      "volatile & Atomic",
+      "Concurrency Concepts",
+      "ReentrantLock & ReadWriteLock",
+      "Virtual Thread"
+    ],
+    "sections": [
+      {
+        "heading": "Thread, Runnable và Callable",
+        "bullets": [
+          "Tạo thread bằng cách kế thừa Thread hoặc truyền Runnable; start() tạo thread mới, gọi run() trực tiếp thì chạy tuần tự trên thread hiện tại.",
+          "join() chờ thread kết thúc; sleep() và join() ném InterruptedException (checked).",
+          "Callable<V> có call() trả về V và được ném checked exception; Runnable có run() trả về void.",
+          "Lambda có biểu thức trả về giá trị được hiểu là Callable, lambda thân void là Runnable; biến cục bộ dùng trong lambda phải final hoặc effectively final."
+        ],
+        "codeExample": {
+          "title": "run() và start(), Runnable và Callable",
+          "code": "import java.util.concurrent.Callable;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {   // get() và join() ném checked exception\n        Runnable r = () -> System.out.println(\"run in \" + Thread.currentThread().getName());\n        r.run();                                       // gọi run() trực tiếp: chạy ngay trên thread main\n        Thread t = new Thread(r, \"worker\");\n        t.start();                                     // start(): tạo thread mới rồi thread đó gọi run()\n        t.join();                                      // main chờ worker chạy xong\n        Callable<Integer> c = () -> 6 * 7;             // Callable trả về giá trị, được phép ném checked exception\n        ExecutorService pool = Executors.newSingleThreadExecutor();\n        Future<Integer> f = pool.submit(c);\n        Future<?> g = pool.submit(r);                  // Runnable: Future không mang kết quả\n        System.out.println(f.get() + \" \" + g.get());   // get() chặn đến khi task xong; g.get() trả về null\n        pool.shutdown();                               // thiếu dòng này chương trình không kết thúc\n    }\n}",
+          "output": "run in main\nrun in worker\nrun in pool-1-thread-1\n42 null"
+        }
+      },
+      {
+        "heading": "ExecutorService: submit, invokeAll, invokeAny",
+        "bullets": [
+          "newFixedThreadPool(n): tối đa n task chạy đồng thời, task dư nằm trong hàng đợi chờ thread rảnh; pool 1 thread thì các task chạy lần lượt.",
+          "submit trả về Future ngay, không chờ; Future.get() chặn đến khi đúng task đó xong.",
+          "invokeAll chặn đến khi mọi task kết thúc, trả về danh sách Future cùng thứ tự với danh sách task; mọi Future lúc đó đều isDone() = true.",
+          "Task ném ngoại lệ thì invokeAll không ném; ngoại lệ được lưu trong Future và lộ ra khi gọi get() dưới dạng ExecutionException.",
+          "invokeAny trả về kết quả của một task chạy thành công và hủy các task còn lại."
+        ],
+        "codeExample": {
+          "title": "invokeAll: chờ tất cả, Future theo thứ tự task",
+          "code": "import java.util.List;\nimport java.util.concurrent.Callable;\nimport java.util.concurrent.ExecutionException;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.Future;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        ExecutorService pool = Executors.newFixedThreadPool(2);   // tối đa 2 task chạy cùng lúc, còn lại xếp hàng\n        List<Callable<String>> tasks = List.of(\n            () -> { Thread.sleep(200); return \"slow\"; },\n            () -> \"fast\",\n            () -> { throw new IllegalStateException(\"boom\"); }\n        );\n        List<Future<String>> fs = pool.invokeAll(tasks);          // chặn đến khi CẢ BA task kết thúc\n        for (Future<String> f : fs) {                            // thứ tự Future = thứ tự task, không theo task xong trước\n            try {\n                System.out.println(f.isDone() + \" \" + f.get());\n            } catch (ExecutionException e) {                       // ngoại lệ của task được bọc lại khi get()\n                System.out.println(\"cause: \" + e.getCause().getMessage() + \" | message: \" + e.getMessage());\n            }\n        }\n        pool.shutdown();\n    }\n}",
+          "output": "true slow\ntrue fast\ncause: boom | message: java.lang.IllegalStateException: boom"
+        }
+      },
+      {
+        "heading": "Race condition, synchronized, volatile, Atomic",
+        "bullets": [
+          "count++ gồm ba bước đọc, cộng, ghi; hai thread chạy xen kẽ có thể ghi đè lên nhau (mất cập nhật).",
+          "Phương thức synchronized instance khóa monitor của this; static synchronized khóa đối tượng Class, là hai khóa khác nhau.",
+          "synchronized chỉ bảo vệ các phương thức hoặc khối được đánh dấu: một phương thức khác truy cập cùng biến mà không synchronized vẫn bị race.",
+          "volatile chỉ đảm bảo các thread nhìn thấy giá trị mới nhất, không làm count++ thành nguyên tử; dùng AtomicInteger hoặc synchronized.",
+          "Check-then-act (if còn hàng thì trừ) phải nằm trọn trong một khối synchronized."
+        ],
+        "codeExample": {
+          "title": "Race condition, synchronized và AtomicInteger",
+          "code": "import java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.TimeUnit;\nimport java.util.concurrent.atomic.AtomicInteger;\n\nclass Counter {\n    private int unsafe = 0;\n    private int safe = 0;\n    private final AtomicInteger atomic = new AtomicInteger();\n\n    void incUnsafe() { unsafe++; }                     // đọc, cộng, ghi: 3 bước, có thể mất cập nhật\n    synchronized void incSafe() { safe++; }            // khóa monitor của this: từng thread một\n    void incAtomic() { atomic.incrementAndGet(); }     // thao tác nguyên tử, không cần khóa\n\n    String report() { return unsafe + \" \" + safe + \" \" + atomic.get(); }\n}\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        Counter c = new Counter();\n        ExecutorService pool = Executors.newFixedThreadPool(4);\n        for (int t = 0; t < 4; t++) {\n            pool.submit(() -> {\n                for (int i = 0; i < 100_000; i++) {\n                    c.incUnsafe();\n                    c.incSafe();\n                    c.incAtomic();\n                }\n            });\n        }\n        pool.shutdown();                                   // không nhận task mới, KHÔNG chờ\n        pool.awaitTermination(10, TimeUnit.SECONDS);       // chờ mọi task xong rồi mới đọc kết quả\n        System.out.println(c.report());\n    }\n}",
+          "output": "Ví dụ một lần chạy:\n397335 400000 400000\n(Số đầu tiên thay đổi theo từng lần chạy và không vượt quá 400000; hai số sau luôn là 400000.)"
+        }
+      },
+      {
+        "heading": "Vòng đời pool: shutdown, shutdownNow, awaitTermination",
+        "bullets": [
+          "shutdown(): ngừng nhận task mới, task đã gửi vẫn chạy hết, nhưng hàm trả về ngay mà không chờ.",
+          "awaitTermination(t, unit): chặn đến khi mọi task xong hoặc hết thời gian, trả về true nếu pool đã kết thúc.",
+          "shutdownNow(): gửi interrupt cho task đang chạy và trả về danh sách task chưa chạy.",
+          "submit hoặc invokeAll sau khi shutdown ném RejectedExecutionException lúc chạy.",
+          "Không gọi shutdown thì các thread của pool vẫn sống và chương trình không tự kết thúc."
+        ],
+        "codeExample": {
+          "title": "shutdownNow, awaitTermination và submit sau khi shutdown",
+          "code": "import java.util.List;\nimport java.util.concurrent.ExecutorService;\nimport java.util.concurrent.Executors;\nimport java.util.concurrent.RejectedExecutionException;\nimport java.util.concurrent.TimeUnit;\nimport java.util.concurrent.atomic.AtomicInteger;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        ExecutorService pool = Executors.newFixedThreadPool(1);   // 1 thread: các task chạy lần lượt\n        AtomicInteger interrupted = new AtomicInteger();\n        for (int i = 0; i < 3; i++) {\n            pool.submit(() -> {\n                try {\n                    Thread.sleep(300);\n                } catch (InterruptedException e) {\n                    interrupted.incrementAndGet();             // shutdownNow() gửi interrupt cho task đang chạy\n                }\n            });\n        }\n        Thread.sleep(100);                                     // lúc này task 1 đang chạy, task 2 và 3 còn trong hàng đợi\n        List<Runnable> waiting = pool.shutdownNow();           // trả về các task chưa kịp chạy\n        boolean done = pool.awaitTermination(1, TimeUnit.SECONDS);   // chặn đến khi pool kết thúc hoặc hết giờ\n        System.out.println(\"not started=\" + waiting.size() + \" interrupted=\" + interrupted.get() + \" terminated=\" + done);\n        try {\n            pool.submit(() -> System.out.println(\"never\"));\n        } catch (RejectedExecutionException e) {               // pool đã shutdown không nhận task mới\n            System.out.println(\"rejected\");\n        }\n    }\n}",
+          "output": "not started=2 interrupted=1 terminated=true\nrejected"
+        }
+      }
+    ],
+    "comparisonTables": [
+      {
+        "title": "shutdown, shutdownNow và awaitTermination",
+        "headers": [
+          "Tiêu chí",
+          "shutdown()",
+          "shutdownNow()",
+          "awaitTermination(t, unit)"
+        ],
+        "rows": [
+          [
+            "Nhận task mới",
+            "Không",
+            "Không",
+            "Không thay đổi trạng thái"
+          ],
+          [
+            "Task đang chạy",
+            "Chạy tiếp đến hết",
+            "Bị gửi interrupt (dừng hay không tùy task)",
+            "Chờ chúng kết thúc"
+          ],
+          [
+            "Task trong hàng đợi",
+            "Vẫn được chạy",
+            "Bị bỏ, trả về List<Runnable>",
+            "Chờ chúng kết thúc"
+          ],
+          [
+            "Chặn thread gọi",
+            "Không",
+            "Không",
+            "Có, đến khi pool kết thúc hoặc hết thời gian"
+          ],
+          [
+            "Giá trị trả về",
+            "void",
+            "List<Runnable> task chưa chạy",
+            "boolean: true nếu pool đã kết thúc"
+          ]
+        ]
+      },
+      {
+        "title": "Runnable và Callable",
+        "headers": [
+          "Tiêu chí",
+          "Runnable",
+          "Callable<V>"
+        ],
+        "rows": [
+          [
+            "Phương thức",
+            "void run()",
+            "V call() throws Exception"
+          ],
+          [
+            "Trả về kết quả",
+            "Không",
+            "Có"
+          ],
+          [
+            "Ném checked exception",
+            "Không",
+            "Được"
+          ],
+          [
+            "pool.submit(...) trả về",
+            "Future<?>, get() trả về null",
+            "Future<V>, get() trả về kết quả"
+          ],
+          [
+            "Dùng với new Thread(...)",
+            "Được",
+            "Không trực tiếp"
+          ],
+          [
+            "Dùng với invokeAll",
+            "Không",
+            "Có"
+          ]
+        ]
+      },
+      {
+        "title": "submit, invokeAll, invokeAny và Future.get()",
+        "headers": [
+          "Lời gọi",
+          "Chặn thread gọi",
+          "Trả về",
+          "Khi task ném ngoại lệ"
+        ],
+        "rows": [
+          [
+            "submit(task)",
+            "Không",
+            "Future ngay lập tức",
+            "Ngoại lệ lưu trong Future"
+          ],
+          [
+            "invokeAll(tasks)",
+            "Có, đến khi tất cả xong",
+            "List<Future> theo thứ tự task",
+            "Các task khác vẫn chạy; get() trên Future lỗi ném ExecutionException"
+          ],
+          [
+            "invokeAny(tasks)",
+            "Có, đến khi một task thành công",
+            "Kết quả của task đó, hủy các task còn lại",
+            "Chỉ ném ExecutionException khi tất cả đều lỗi"
+          ],
+          [
+            "future.get()",
+            "Có, đến khi đúng task đó xong",
+            "Kết quả hoặc null (Runnable)",
+            "Ném ExecutionException bọc nguyên nhân"
+          ]
+        ]
+      },
+      {
+        "title": "synchronized, volatile và AtomicInteger",
+        "headers": [
+          "Tiêu chí",
+          "synchronized",
+          "volatile",
+          "AtomicInteger"
+        ],
+        "rows": [
+          [
+            "Thao tác nhiều bước nguyên tử",
+            "Có",
+            "Không",
+            "Có cho từng thao tác (incrementAndGet...)"
+          ],
+          [
+            "Thread khác nhìn thấy giá trị mới",
+            "Có",
+            "Có",
+            "Có"
+          ],
+          [
+            "Dùng khóa",
+            "Monitor của this hoặc của Class",
+            "Không",
+            "Không (so sánh và hoán đổi)"
+          ],
+          [
+            "Dùng khi",
+            "Check-then-act, cập nhật nhiều biến",
+            "Cờ boolean một thread ghi, nhiều thread đọc",
+            "Bộ đếm"
+          ]
+        ]
+      }
+    ],
+    "examTraps": [
+      {
+        "trap": "Đọc kết quả ngay sau shutdown()",
+        "why": "shutdown() không chờ task chạy xong nên giá trị đọc ngay sau đó có thể chưa đủ và isTerminated() có thể false.",
+        "ruleOfThumb": "Muốn chờ phải là awaitTermination, invokeAll hoặc future.get()."
+      },
+      {
+        "trap": "submit hoặc invokeAll sau khi shutdown",
+        "why": "Pool đã shutdown áp dụng chính sách AbortPolicy cho task mới, ném RejectedExecutionException lúc chạy; trình biên dịch không phát hiện.",
+        "ruleOfThumb": "Đã shutdown là đóng cửa với mọi task mới."
+      },
+      {
+        "trap": "Nghĩ task lỗi làm invokeAll ném ngay",
+        "why": "invokeAll vẫn chờ đủ mọi task và trả về đủ Future; ngoại lệ chỉ lộ ra khi gọi get() trên Future tương ứng.",
+        "ruleOfThumb": "Ngoại lệ của task nằm trong Future, không nằm ở invokeAll."
+      },
+      {
+        "trap": "Nghĩ thứ tự Future theo thứ tự task xong",
+        "why": "Danh sách Future của invokeAll luôn cùng thứ tự với danh sách task đầu vào, nên duyệt get() theo thứ tự đó cho kết quả xác định.",
+        "ruleOfThumb": "invokeAll giữ thứ tự đầu vào."
+      },
+      {
+        "trap": "Nghĩ future.get() chờ mọi task trong pool",
+        "why": "get() chỉ chặn đến khi đúng task của Future đó xong; các task khác có thể vẫn đang chạy.",
+        "ruleOfThumb": "Một Future, một task."
+      },
+      {
+        "trap": "Chỉ đánh dấu synchronized một nửa",
+        "why": "pack() synchronized không bảo vệ reject() không synchronized; hai thread vẫn race trên biến của reject().",
+        "ruleOfThumb": "Mọi chỗ đọc ghi biến dùng chung đều phải đồng bộ."
+      },
+      {
+        "trap": "Dùng volatile để sửa count++",
+        "why": "volatile chỉ giải quyết khả kiến, count++ vẫn là ba bước nên vẫn mất cập nhật.",
+        "ruleOfThumb": "Bộ đếm dùng AtomicInteger hoặc synchronized, không dùng volatile."
+      },
+      {
+        "trap": "Dùng biến vòng for trong lambda",
+        "why": "Biến i bị i++ thay đổi nên không effectively final, lambda bắt nó là lỗi biên dịch; phải tạo biến final int n = i trong mỗi vòng.",
+        "ruleOfThumb": "Lambda chỉ bắt biến gán đúng một lần."
+      },
+      {
+        "trap": "Quên khai báo throws khi gọi get()",
+        "why": "Future.get() ném InterruptedException và ExecutionException (đều checked) nên main phải throws Exception hoặc catch.",
+        "ruleOfThumb": "Thấy get() là thấy throws."
+      },
+      {
+        "trap": "static synchronized và synchronized instance",
+        "why": "Hai loại khóa trên hai monitor khác nhau (Class và this) nên không loại trừ lẫn nhau.",
+        "ruleOfThumb": "static khóa lớp, instance khóa đối tượng."
+      },
+      {
+        "trap": "Gọi run() thay vì start()",
+        "why": "run() chỉ là lời gọi phương thức thường trên thread hiện tại, không tạo thread mới, nên mọi việc chạy tuần tự.",
+        "ruleOfThumb": "Muốn chạy song song phải start()."
+      }
+    ]
+  },
+  {
+    "chapterId": "ch8_1_testing",
+    "order": 9,
+    "title": "Kiểm thử đơn vị: Phân lớp tương đương và giá trị biên",
+    "summary": "Bài 3 tự luận (1 điểm) luôn là sinh bộ test theo phân lớp tương đương cho một hàm có quy tắc nghiệp vụ và dữ liệu không hợp lệ, kèm câu hỏi phụ về giá trị biên. Mấu chốt: chia lớp tại mọi mốc nghiệp vụ, mỗi test chỉ chứa một lớp không hợp lệ, phủ mọi kết quả đầu ra, và giải thích được vì sao EP bỏ sót lỗi lệch biên.",
+    "relatedTags": [
+      "Test Design (EP, BVA, t-way)",
+      "Unit Testing & JUnit"
+    ],
+    "sections": [
+      {
+        "heading": "Khái niệm cơ bản",
+        "bullets": [
+          "Các mức kiểm thử: đơn vị (unit), tích hợp, hệ thống, chấp nhận; kiểm thử đơn vị kiểm tra một lớp hoặc phương thức độc lập, phụ thuộc bên ngoài được thay bằng stub hoặc mock.",
+          "Test case gồm đầu vào, điều kiện thực thi và kết quả mong đợi (oracle): giá trị trả về, trạng thái đối tượng hoặc ngoại lệ được ném.",
+          "Hộp đen dựa vào đặc tả (EP, BVA, ngẫu nhiên, đoán lỗi); hộp trắng dựa vào cấu trúc mã (luồng điều khiển, luồng dữ liệu).",
+          "Tự động hóa bằng JUnit: assertEquals(expected, actual) so sánh kết quả, assertThrows(IllegalArgumentException.class, () -> f(x)) kiểm tra ngoại lệ.",
+          "Hạ tầng kiểm thử: driver gọi đơn vị cần test, stub hoặc mock thay thành phần phụ thuộc, harness mô phỏng môi trường chạy."
+        ],
+        "codeExample": {
+          "title": "Từ đặc tả đến test case: hàm quy đổi điểm chữ",
+          "code": "public class Main {\n    // Đặc tả (theo ví dụ trong slide): score thuộc [0; 10], ngoài khoảng ném IllegalArgumentException\n    // [0; 4.0) -> F, [4.0; 5.5) -> D, [5.5; 7.0) -> C, [7.0; 8.5) -> B, [8.5; 10] -> A\n    static char grade(double score) {\n        if (score < 0 || score > 10) throw new IllegalArgumentException(\"score\");\n        if (score >= 8.5) return 'A';\n        if (score >= 7.0) return 'B';\n        if (score >= 5.5) return 'C';\n        if (score >= 4.0) return 'D';\n        return 'F';\n    }\n\n    // Driver đơn giản thay cho JUnit: so sánh kết quả thực tế với kết quả mong đợi (oracle)\n    static void check(String id, double in, String expected) {\n        String actual;\n        try {\n            actual = String.valueOf(grade(in));\n        } catch (IllegalArgumentException e) {\n            actual = \"IAE\";\n        }\n        System.out.println(id + \" \" + in + \" -> \" + actual + (actual.equals(expected) ? \" PASS\" : \" FAIL\"));\n    }\n\n    public static void main(String[] args) {\n        // Phân lớp tương đương: 5 lớp hợp lệ + 2 lớp không hợp lệ, mỗi lớp một đại diện\n        check(\"EP1\", 2, \"F\");\n        check(\"EP2\", 5, \"D\");\n        check(\"EP3\", 6, \"C\");\n        check(\"EP4\", 8, \"B\");\n        check(\"EP5\", 9, \"A\");\n        check(\"EP6\", -1, \"IAE\");\n        check(\"EP7\", 11, \"IAE\");\n        // Giá trị biên quanh mốc 4.0 (bước 0.1): 3.9, 4.0, 4.1\n        check(\"BV1\", 3.9, \"F\");\n        check(\"BV2\", 4.0, \"D\");\n        check(\"BV3\", 4.1, \"D\");\n    }\n}",
+          "output": "EP1 2.0 -> F PASS\nEP2 5.0 -> D PASS\nEP3 6.0 -> C PASS\nEP4 8.0 -> B PASS\nEP5 9.0 -> A PASS\nEP6 -1.0 -> IAE PASS\nEP7 11.0 -> IAE PASS\nBV1 3.9 -> F PASS\nBV2 4.0 -> D PASS\nBV3 4.1 -> D PASS"
+        }
+      },
+      {
+        "heading": "Phân lớp tương đương (EP) và phân tích giá trị biên (BVA)",
+        "bullets": [
+          "EP: chia miền đầu vào thành các lớp mà mọi giá trị trong cùng lớp cho cùng hành vi, mỗi lớp chọn một đại diện.",
+          "Mỗi tham số: lớp không hợp lệ dưới miền, lớp không hợp lệ trên miền, và miền hợp lệ được chia tiếp tại mọi mốc xuất hiện trong quy tắc nghiệp vụ.",
+          "Tham số rời rạc (chuỗi mã, enum): mỗi giá trị hợp lệ là một lớp; null và giá trị lạ là lớp không hợp lệ.",
+          "Ghép test: test hợp lệ phủ mọi lớp hợp lệ và mọi kết quả đầu ra; mỗi lớp không hợp lệ có một test riêng, các tham số khác giữ giá trị hợp lệ điển hình.",
+          "BVA theo slide: với miền [min, max] chọn min-, min, min+, nom, max-, max, max+; với mỗi mốc trong miền chọn giá trị liền trước, tại mốc và liền sau; bước nhảy theo độ chính xác của dữ liệu (1 với số nguyên, 0.1 hoặc 0.01 với số thực)."
+        ],
+        "codeExample": {
+          "title": "Vì sao EP bỏ sót lỗi lệch biên",
+          "code": "public class Main {\n    // Đặc tả: tuổi hợp lệ [18; 60] trả về true. Code bị lỗi: viết > 18 thay cho >= 18\n    static boolean eligibleBuggy(int age) { return age > 18 && age <= 60; }\n\n    public static void main(String[] args) {\n        int[] ep = {10, 35, 70};                 // đại diện 3 lớp: dưới, trong, trên miền\n        boolean[] epExpected = {false, true, false};\n        for (int i = 0; i < ep.length; i++) {\n            System.out.println(\"EP \" + ep[i] + \": \" + (eligibleBuggy(ep[i]) == epExpected[i] ? \"PASS\" : \"FAIL\"));\n        }\n        int[] bva = {17, 18, 19, 59, 60, 61};    // min-, min, min+, max-, max, max+\n        boolean[] bvaExpected = {false, true, true, true, true, false};\n        for (int i = 0; i < bva.length; i++) {\n            System.out.println(\"BVA \" + bva[i] + \": \" + (eligibleBuggy(bva[i]) == bvaExpected[i] ? \"PASS\" : \"FAIL\"));\n        }\n    }\n}",
+          "output": "EP 10: PASS\nEP 35: PASS\nEP 70: PASS\nBVA 17: PASS\nBVA 18: FAIL\nBVA 19: PASS\nBVA 59: PASS\nBVA 60: PASS\nBVA 61: PASS"
+        }
+      }
+    ],
+    "comparisonTables": [
+      {
+        "title": "Phân lớp tương đương và phân tích giá trị biên",
+        "headers": [
+          "Tiêu chí",
+          "Phân lớp tương đương (EP)",
+          "Phân tích giá trị biên (BVA)"
+        ],
+        "rows": [
+          [
+            "Giả định",
+            "Các giá trị trong cùng một lớp được xử lý như nhau",
+            "Lỗi hay nằm ở mép của các lớp"
+          ],
+          [
+            "Chọn giá trị",
+            "Một đại diện ở giữa mỗi lớp",
+            "min-, min, min+, max-, max, max+ và quanh mỗi mốc bên trong"
+          ],
+          [
+            "Số test",
+            "Ít",
+            "Nhiều hơn"
+          ],
+          [
+            "Bắt tốt",
+            "Thiếu nhánh, sai cả nhánh, không kiểm tra dữ liệu không hợp lệ",
+            "Sai toán tử so sánh (< thay <=), lệch một đơn vị"
+          ],
+          [
+            "Dễ bỏ sót",
+            "Lỗi lệch biên",
+            "Lỗi chỉ xảy ra ở giữa miền nếu không có giá trị nom"
+          ]
+        ]
+      },
+      {
+        "title": "Kiểm thử hộp đen và hộp trắng",
+        "headers": [
+          "Tiêu chí",
+          "Hộp đen",
+          "Hộp trắng"
+        ],
+        "rows": [
+          [
+            "Dựa vào",
+            "Đặc tả, quy tắc nghiệp vụ",
+            "Mã nguồn"
+          ],
+          [
+            "Kỹ thuật",
+            "EP, BVA, kiểm thử ngẫu nhiên, đoán lỗi, kết hợp t-way",
+            "Luồng điều khiển (phủ lệnh, phủ nhánh), luồng dữ liệu"
+          ],
+          [
+            "Cần mã nguồn",
+            "Không",
+            "Có"
+          ],
+          [
+            "Dạng bài trong đề",
+            "Bài 3 tự luận",
+            "Ít gặp"
+          ]
+        ]
+      },
+      {
+        "title": "Kết hợp tham số t-way (3 tham số, mỗi tham số 2 giá trị)",
+        "headers": [
+          "Mức",
+          "Yêu cầu",
+          "Số test tối thiểu"
+        ],
+        "rows": [
+          [
+            "1-way",
+            "Mỗi giá trị của mỗi tham số xuất hiện ít nhất một lần",
+            "2"
+          ],
+          [
+            "2-way (pairwise)",
+            "Mọi cặp giá trị của mọi cặp tham số xuất hiện ít nhất một lần",
+            "4"
+          ],
+          [
+            "n-way (vét cạn)",
+            "Mọi tổ hợp của mọi tham số",
+            "8"
+          ]
+        ]
+      }
+    ],
+    "examTraps": [
+      {
+        "trap": "Không chia nhỏ miền hợp lệ tại các mốc nghiệp vụ",
+        "why": "Gộp [18; 70] thành một lớp hợp lệ trong khi quy tắc có mốc age <= 60 làm hai giá trị 40 và 65 cho kết quả khác nhau, vi phạm định nghĩa lớp tương đương.",
+        "ruleOfThumb": "Mỗi mốc xuất hiện trong quy tắc là một vết cắt."
+      },
+      {
+        "trap": "Ghép hai lớp không hợp lệ vào cùng một test",
+        "why": "Phương thức ném ngoại lệ ở tham số đầu tiên bị kiểm tra, lỗi xử lý tham số thứ hai bị che mất.",
+        "ruleOfThumb": "Mỗi test tối đa một lớp không hợp lệ."
+      },
+      {
+        "trap": "Quên lớp null hoặc chuỗi lạ cho tham số kiểu chuỗi",
+        "why": "Đặc tả nói chỉ nhận vài giá trị cụ thể thì null và chuỗi khác (kể cả khác chữ hoa thường) đều là lớp không hợp lệ.",
+        "ruleOfThumb": "Tham số kiểu đối tượng luôn có thêm lớp null."
+      },
+      {
+        "trap": "Bộ test không phủ đủ các kết quả đầu ra",
+        "why": "Phủ đủ lớp đầu vào nhưng vẫn thiếu một nhánh kết quả (ví dụ không có test nào ra APPROVE) là chưa đạt yêu cầu đề.",
+        "ruleOfThumb": "Lập danh sách các kết quả có thể rồi đánh dấu test nào sinh ra từng kết quả."
+      },
+      {
+        "trap": "Hiểu sai khoảng mở và khoảng đóng",
+        "why": "(0; 50] nghĩa là 0 không hợp lệ còn 50 hợp lệ; ghi nhầm sẽ đặt sai lớp và sai kết quả mong đợi ở biên.",
+        "ruleOfThumb": "Ngoặc tròn loại trừ, ngoặc vuông bao gồm."
+      },
+      {
+        "trap": "Ghi kết quả mong đợi mơ hồ",
+        "why": "Kết quả mong đợi phải cụ thể: giá trị trả về hoặc tên ngoại lệ (IllegalArgumentException); ghi đúng, sai hoặc lỗi sẽ bị trừ điểm.",
+        "ruleOfThumb": "Oracle phải đủ cụ thể để máy so sánh được."
+      },
+      {
+        "trap": "Câu hỏi phụ về lỗi biên chỉ nêu một giá trị",
+        "why": "Lỗi > thay cho >= chỉ lộ ra tại đúng giá trị mốc; cần nêu bộ giá trị biên theo quy tắc min-, min, min+ và chỉ rõ giá trị nào phát hiện lỗi.",
+        "ruleOfThumb": "Giải thích: EP lấy giá trị giữa lớp nên không chạm mốc, BVA lấy đúng mốc."
+      }
+    ]
+  },
+  {
+    "chapterId": "ch8_2_refactoring",
+    "order": 10,
+    "title": "Tái cấu trúc mã nguồn (Refactoring) và code smell",
+    "summary": "Bài 4 tự luận (1,5 điểm): cho đoạn code có smell, yêu cầu chỉ ra vấn đề và nguyên lý bị vi phạm, refactor bằng interface hoặc mẫu thiết kế, rồi giải thích khả năng mở rộng và hạn chế còn lại. Refactoring là thay đổi cấu trúc bên trong để dễ hiểu, dễ sửa mà không đổi hành vi quan sát được.",
+    "relatedTags": [
+      "Refactoring Recognition",
+      "Code Smell"
+    ],
+    "sections": [
+      {
+        "heading": "Code smell là gì",
+        "bullets": [
+          "Code smell thường không phải bug, nhưng là dấu hiệu thiết kế kém làm chậm phát triển và tăng rủi ro lỗi.",
+          "Nhóm điều kiện và tham số: chuỗi if-else hoặc switch dài theo loại, danh sách tham số dài, tham số cờ boolean.",
+          "Nhóm phương thức: phương thức quá dài, tên không thể hiện ý định, code lặp.",
+          "Nhóm thuộc tính: số ma thuật, thuộc tính public, thuộc tính đặt sai lớp.",
+          "Nhóm lớp: lớp làm quá nhiều việc, các lớp con lặp cùng hành vi, lớp cha có phương thức không hợp với mọi lớp con."
+        ],
+        "codeExample": {
+          "title": "Một đoạn code có nhiều smell",
+          "code": "class Customer {\n    public String tier;                     // SMELL: thuộc tính public, ai cũng sửa được\n    public double spent;\n}\n\nclass BonusCalculator {\n    double bonus(Customer c) {\n        if (c.tier.equals(\"GOLD\")) {        // SMELL: if-else theo mã loại (vi phạm OCP)\n            return c.spent * 0.05;          // SMELL: số ma thuật\n        } else if (c.tier.equals(\"SILVER\")) {\n            return c.spent * 0.02;\n        } else {\n            return 0;\n        }\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Customer a = new Customer();\n        a.tier = \"GOLD\";\n        a.spent = 1000;\n        Customer b = new Customer();\n        b.tier = \"SILVER\";\n        b.spent = 1000;\n        BonusCalculator calc = new BonusCalculator();\n        System.out.println(calc.bonus(a) + \" \" + calc.bonus(b));\n    }\n}",
+          "output": "50.0 20.0"
+        }
+      },
+      {
+        "heading": "Các kỹ thuật refactor trong slide",
+        "bullets": [
+          "Phương thức: Extract Method, Inline Method, Rename Method, Pull Up Method, Replace Method with Method Object, Decompose Conditional.",
+          "Thuộc tính: Move Field, Replace Magic Number with Constant, Encapsulate Field, Extract Variable, Push Down Field.",
+          "Lớp và interface: Extract Class, Replace Conditional with Polymorphism, Extract Superclass, Extract Interface, Extract Subclass.",
+          "Refactor phải giữ nguyên hành vi: chạy cùng bộ test trước và sau khi sửa, kết quả phải giống nhau.",
+          "Quy trình làm Bài 4: (a) mỗi smell nêu nguyên lý bị vi phạm và hậu quả cụ thể; (b) chọn mẫu và viết khung code gồm interface, lớp cài đặt, nơi sử dụng; (c) chỉ ra cách thêm loại mới chỉ bằng lớp mới và nêu ít nhất hai hạn chế còn lại."
+        ],
+        "codeExample": {
+          "title": "Sau refactor: Replace Conditional with Polymorphism + Encapsulate Field",
+          "code": "import java.util.Map;\n\ninterface Tier {                                         // Extract Interface: mỗi hạng tự biết tỉ lệ thưởng\n    double bonusRate();\n}\n\nclass Gold implements Tier {\n    private static final double RATE = 0.05;             // Replace Magic Number with Constant\n    public double bonusRate() { return RATE; }\n}\n\nclass Silver implements Tier {\n    private static final double RATE = 0.02;\n    public double bonusRate() { return RATE; }\n}\n\nclass Customer {\n    private final Tier tier;                             // Encapsulate Field\n    private final double spent;\n    Customer(Tier tier, double spent) { this.tier = tier; this.spent = spent; }\n    double bonus() { return spent * tier.bonusRate(); }  // đa hình thay cho if-else\n}\n\nclass TierRegistry {                                     // nơi DUY NHẤT còn ánh xạ chuỗi sang đối tượng\n    private static final Map<String, Tier> TIERS = Map.of(\"GOLD\", new Gold(), \"SILVER\", new Silver());\n    static Tier of(String code) {\n        Tier t = TIERS.get(code);\n        if (t == null) throw new IllegalArgumentException(\"Unknown tier: \" + code);\n        return t;\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Customer a = new Customer(TierRegistry.of(\"GOLD\"), 1000);\n        Customer b = new Customer(TierRegistry.of(\"SILVER\"), 1000);\n        System.out.println(a.bonus() + \" \" + b.bonus());   // giữ nguyên hành vi: cùng output với code cũ\n        try {\n            TierRegistry.of(\"DIAMOND\");\n        } catch (IllegalArgumentException e) {\n            System.out.println(e.getMessage());          // hạn chế còn lại: mã hạng sai chỉ phát hiện lúc chạy\n        }\n    }\n}",
+          "output": "50.0 20.0\nUnknown tier: DIAMOND"
+        }
+      }
+    ],
+    "comparisonTables": [
+      {
+        "title": "Từ smell tới kỹ thuật refactor",
+        "headers": [
+          "Smell",
+          "Dấu hiệu",
+          "Kỹ thuật refactor",
+          "Nguyên lý liên quan"
+        ],
+        "rows": [
+          [
+            "Switch statements / chuỗi if-else theo loại",
+            "if (type.equals(...)), switch (status), instanceof kèm ép kiểu",
+            "Replace Conditional with Polymorphism (Strategy, State) + Factory",
+            "OCP"
+          ],
+          [
+            "Long Method",
+            "Phương thức dài, nhiều đoạn làm việc khác nhau",
+            "Extract Method, Decompose Conditional",
+            "SRP"
+          ],
+          [
+            "Duplicate Code",
+            "Các lớp con lặp cùng đoạn code",
+            "Extract Method, Pull Up Method, Extract Superclass",
+            "DRY"
+          ],
+          [
+            "Magic Number",
+            "75000, 0.85 nằm thẳng trong biểu thức",
+            "Replace Magic Number with Constant",
+            "Dễ bảo trì"
+          ],
+          [
+            "Public field",
+            "Thuộc tính public bị sửa từ mọi nơi",
+            "Encapsulate Field",
+            "Đóng gói"
+          ],
+          [
+            "Large Class",
+            "Lớp vừa tính toán, vừa định dạng, vừa lưu trữ",
+            "Extract Class",
+            "SRP"
+          ],
+          [
+            "Long Parameter List / flag argument",
+            "Nhiều tham số boolean bật tắt tính năng",
+            "Introduce Parameter Object, Decorator",
+            "OCP"
+          ],
+          [
+            "Refused Bequest",
+            "Lớp con override phương thức của cha thành rỗng hoặc ném ngoại lệ",
+            "Push Down Method/Field, Extract Subclass, Extract Interface",
+            "LSP, ISP"
+          ]
+        ]
+      },
+      {
+        "title": "Refactoring và thêm tính năng",
+        "headers": [
+          "Tiêu chí",
+          "Refactoring",
+          "Thêm tính năng hoặc sửa lỗi"
+        ],
+        "rows": [
+          [
+            "Hành vi quan sát được",
+            "Giữ nguyên",
+            "Thay đổi"
+          ],
+          [
+            "Mục tiêu",
+            "Code dễ hiểu, rẻ hơn khi sửa về sau",
+            "Đáp ứng yêu cầu mới"
+          ],
+          [
+            "Kiểm chứng",
+            "Bộ test cũ chạy trước và sau phải cho cùng kết quả",
+            "Cần test mới cho hành vi mới"
+          ]
+        ]
+      },
+      {
+        "title": "Chọn mẫu cho Bài 4",
+        "headers": [
+          "Tình huống trong code gốc",
+          "Mẫu nên dùng",
+          "Sau khi refactor",
+          "Hạn chế thường nêu"
+        ],
+        "rows": [
+          [
+            "if-else hoặc switch theo loại để tính toán",
+            "Strategy + Factory (registry)",
+            "Mỗi loại một lớp, thêm loại chỉ cần lớp mới và đăng ký",
+            "Nơi đăng ký vẫn sửa; mã sai chỉ phát hiện lúc chạy; nhiều lớp hơn"
+          ],
+          [
+            "switch theo mã trạng thái, có luật chuyển trạng thái",
+            "State",
+            "Mỗi trạng thái một lớp, tự chuyển trạng thái",
+            "Số lớp tăng; luật chuyển trạng thái phân tán trong nhiều lớp"
+          ],
+          [
+            "Nhiều tính năng cộng dồn tùy ý (tham số boolean)",
+            "Decorator",
+            "Tổ hợp tính năng lúc chạy",
+            "Thứ tự bọc có thể ảnh hưởng; khó áp dụng luật phụ thuộc giữa các tính năng"
+          ],
+          [
+            "instanceof kèm ép kiểu theo loại đối tượng",
+            "Đa hình: đưa hành vi vào lớp (phương thức abstract hoặc interface)",
+            "Client gọi một phương thức chung",
+            "Hành vi mới cho mọi loại phải sửa interface và mọi lớp cài đặt"
+          ],
+          [
+            "new lớp cụ thể rải rác khắp nơi",
+            "Factory Method / Simple Factory",
+            "Tạo đối tượng tập trung một chỗ",
+            "Factory có thể trở thành nơi phải sửa khi thêm loại"
+          ]
+        ]
+      }
+    ],
+    "examTraps": [
+      {
+        "trap": "Chỉ thay if-else bằng switch",
+        "why": "Vẫn là rẽ nhánh theo loại nên thêm loại mới vẫn phải sửa lớp cũ, chưa giải quyết vi phạm OCP.",
+        "ruleOfThumb": "Refactor đúng là xóa được rẽ nhánh khỏi logic nghiệp vụ."
+      },
+      {
+        "trap": "Refactor làm đổi hành vi",
+        "why": "Bỏ mất việc ném IllegalArgumentException cho loại không hỗ trợ, đổi cách làm tròn tiền, hoặc đổi kết quả của một trường hợp là thay đổi hành vi, không còn là refactoring.",
+        "ruleOfThumb": "So sánh output cũ và mới trên cùng bộ đầu vào."
+      },
+      {
+        "trap": "Nêu smell mà không nêu nguyên lý và hậu quả",
+        "why": "Đề chấm theo ba ý: vấn đề, nguyên lý bị vi phạm (SRP, OCP, LSP, ISP, DIP hoặc đóng gói) và hậu quả cụ thể khi mở rộng.",
+        "ruleOfThumb": "Mỗi smell trả lời đủ: là gì, vi phạm gì, sẽ hỏng ra sao."
+      },
+      {
+        "trap": "Dùng Strategy nhưng client vẫn tự new theo if-else",
+        "why": "Rẽ nhánh chỉ bị dời chỗ sang client; cần một factory hoặc registry gom việc chọn lớp, và phải thừa nhận đó là hạn chế còn lại.",
+        "ruleOfThumb": "Strategy luôn đi kèm câu hỏi: ai tạo ra strategy?"
+      },
+      {
+        "trap": "Bỏ qua thuộc tính public và tác dụng phụ",
+        "why": "Code gốc có public field hoặc phương thức vừa tính vừa sửa trạng thái thì refactor phải đóng gói và tách trách nhiệm, nếu không vẫn còn vi phạm SRP và đóng gói.",
+        "ruleOfThumb": "Đọc kỹ từng dòng: có dòng nào sửa trạng thái trong một phương thức tên là tính toán không?"
+      },
+      {
+        "trap": "Khẳng định thiết kế mới không còn hạn chế",
+        "why": "Câu c luôn yêu cầu nêu hạn chế: nơi đăng ký hoặc factory vẫn phải sửa, số lớp tăng, luật phụ thuộc chéo khó diễn đạt, cấu hình vẫn viết cứng trong code.",
+        "ruleOfThumb": "Không có hạn chế nào là câu trả lời mất điểm."
+      }
+    ]
+  }
+]
