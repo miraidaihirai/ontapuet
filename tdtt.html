@@ -26,6 +26,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/styles/github-dark.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.10.0/highlight.min.js"></script>
   <link rel="stylesheet" href="kit.css" />
+  <script src="fx.js"></script>
   <style>
     .card { background: #fff; border: 2px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border: 2px solid var(--ink); border-radius: 12px; padding: .45rem .9rem; font-weight: 700; background: #fff; color: var(--ink); box-shadow: 2px 2px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
@@ -189,6 +190,7 @@ function toast(msg, kind) {
   const box = $('#toasts'); while (box.children.length >= 3) box.firstChild.remove();
   box.appendChild(el); setTimeout(() => el.remove(), 3200);
 }
+window.toast = toast;
 function modal(html) {
   closeModal();
   const bg = document.createElement('div');
@@ -335,6 +337,7 @@ function setTab(t) {
   renderTabs();
   try { history.replaceState(null, '', '#' + t); } catch (e) {}
   clearInterval(pondTick); pondTick = null;
+  const mn = $('#main'); if (mn) { mn.classList.remove('tab-in'); void mn.offsetWidth; mn.classList.add('tab-in'); }
   if (t === 'home') renderHome();
   else if (t === 'theory') renderTheory();
   else if (t === 'practice') renderPractice();
@@ -466,7 +469,7 @@ function renderPractice() {
     const shown = a && S.ui.lastId === q.id;
     const opts = pm.map((oi, i) => { let cls = ''; if (shown) { if (oi === q.a) cls = 'ok'; else if (oi === a.p) cls = 'bad'; } return '<button class="opt ' + cls + '" data-act="answer" data-i="' + oi + '"' + (shown ? ' disabled' : '') + '><span class="key">' + LETTERS[i] + '</span><span class="ot">' + inl(q.o[oi]) + '</span></button>'; }).join('');
     let fb = '';
-    if (shown) fb = '<div class="mt-4 rounded-xl border-2 p-3 ' + (a.c ? 'border-emerald-500 bg-emerald-50' : 'border-rose-400 bg-rose-50') + '"><p class="font-bold ' + (a.c ? 'text-emerald-700' : 'text-rose-700') + '">' + (a.c ? 'Chính xác!' : 'Chưa đúng. Đáp án là ' + LETTERS[pm.indexOf(q.a)] + '.') + '</p>' + (q.note ? '<p class="mt-1 text-sm text-slate-700">' + inl(q.note) + '</p>' : '') + '<p class="mt-1 text-sm"><button class="font-semibold text-indigo-700 underline" data-act="topic" data-k="' + q.t + '">Xem lại lý thuyết: ' + esc(TOPIC[q.t].title) + '</button></p></div>';
+    if (shown) fb = '<div class="pop-in mt-4 flex items-start gap-3 rounded-xl border-2 p-3 ' + (a.c ? 'border-emerald-500 bg-emerald-50' : 'border-rose-400 bg-rose-50') + '"><div class="mini-mascot ' + (a.c ? 'react-jump' : 'react-tilt') + '">' + otter(a.c ? 'happy' : '') + '</div><div class="min-w-0 flex-1"><p class="font-bold ' + (a.c ? 'text-emerald-700' : 'text-rose-700') + '">' + (a.c ? esc(S.ui.cheer || 'Chính xác!') + (S.ui.combo ? comboChip(S.ui.combo) : '') : esc(S.ui.cheer || 'Chưa đúng.') + ' Đáp án là ' + LETTERS[pm.indexOf(q.a)] + '.') + '</p>' + (q.note ? '<p class="mt-1 text-sm text-slate-700">' + inl(q.note) + '</p>' : '') + '<p class="mt-1 text-sm"><button class="font-semibold text-indigo-700 underline" data-act="topic" data-k="' + q.t + '">Xem lại lý thuyết: ' + esc(TOPIC[q.t].title) + '</button></p></div></div>';
     const grid = ids.map((id, i) => { const x = S.answers[id]; return '<button class="nav-cell ' + (x ? (x.c ? 'ok' : 'bad') : '') + (i === S.ui.idx ? ' cur' : '') + '" data-act="goto" data-i="' + i + '">' + (i + 1) + '</button>'; }).join('');
     body = '<div class="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_300px]"><section class="k-board min-w-0 p-5 sm:p-7">' +
       '<div class="flex flex-wrap items-center gap-1.5"><span class="font-display text-xl font-extrabold text-indigo-900">Câu ' + (S.ui.idx + 1) + '/' + ids.length + '</span>' + qMeta(q) +
@@ -479,11 +482,14 @@ function renderPractice() {
 }
 function answerQ(q, oi, from) {
   const ok = oi === q.a;
-  const before = levelOf(xpNow()).n;
+  const before = levelOf(xpNow()).n, today = dayKey(Date.now()), goal = S.goal || 20, wasBelow = (S.days[today] || 0) < goal;
   S.answers[q.id] = { c: ok, p: oi, t: Date.now() };
   const gain = onAnswer(q, ok, from);
   save(); renderStats();
   if (gain) toast('+' + gain + ' mồi câu ' + TOPIC[q.t].spn.toLowerCase(), 'ok');
+  const up = levelOf(xpNow()).n > before;
+  S.ui.combo = fxAnswer(ok, { levelUp: up, goal: wasBelow && (S.days[today] || 0) >= goal });
+  S.ui.cheer = pickCheer(ok);
   checkLevelUp(before);
 }
 function answerPractice(oi) {
@@ -557,6 +563,7 @@ function submitExam(auto) {
   S.exams.push({ t: Date.now(), score: E.score, ok, n: E.ids.length, dur: E.dur, fixed: E.fixed });
   save(); renderStats(); renderExam();
   if (auto) toast('Hết giờ, bài đã được nộp tự động.', 'warn');
+  if (E.score >= 8) confetti(E.score >= 9 ? 1.4 : 1);
   checkLevelUp(before);
 }
 function renderExamResult(E) {
@@ -569,7 +576,7 @@ function renderExamResult(E) {
     (x.p == null ? '<p class="mt-1 text-sm font-semibold text-rose-600">Bạn bỏ trống câu này.</p>' : '') + (x.q.note ? '<p class="mt-1 text-sm text-slate-600">' + inl(x.q.note) + '</p>' : '') +
     '<button class="mt-1 text-sm font-semibold text-indigo-700 underline" data-act="topic" data-k="' + x.q.t + '">Xem lý thuyết: ' + esc(TOPIC[x.q.t].title) + '</button></div>'; }).join('');
   const mm = Math.round(E.dur / 60000);
-  $('#main').innerHTML = '<section class="k-board p-6 sm:p-8"><div class="flex flex-wrap items-center gap-5"><div class="w-24">' + otter(E.score >= 5 ? 'happy' : '') + '</div><div><p class="text-sm text-slate-500">Kết quả ' + (E.fixed ? 'đề mẫu' : 'thi thử') + '</p><p class="font-display text-5xl font-extrabold text-indigo-900">' + E.score.toFixed(1) + '<span class="text-2xl text-slate-400">/10</span></p><p class="font-semibold">Đúng ' + E.ok + '/' + E.ids.length + ' câu, làm trong ' + (mm ? mm + ' phút' : 'chưa đến 1 phút') + '. Thưởng ' + E.bonus + ' mồi vàng.</p></div>' +
+  $('#main').innerHTML = '<section class="k-board p-6 sm:p-8"><div class="flex flex-wrap items-center gap-5"><div class="w-24 ' + (E.score >= 5 ? 'react-jump' : 'react-tilt') + '">' + otter(E.score >= 5 ? 'happy' : '') + '</div><div><p class="text-sm text-slate-500">Kết quả ' + (E.fixed ? 'đề mẫu' : 'thi thử') + '</p><div class="flex flex-wrap items-center gap-3"><p class="font-display text-5xl font-extrabold text-indigo-900">' + E.score.toFixed(1) + '<span class="text-2xl text-slate-400">/10</span></p>' + starsHtml(E.score >= 9 ? 3 : E.score >= 7 ? 2 : E.score >= 5 ? 1 : 0) + '</div><p class="font-semibold">Đúng ' + E.ok + '/' + E.ids.length + ' câu, làm trong ' + (mm ? mm + ' phút' : 'chưa đến 1 phút') + '. Thưởng ' + E.bonus + ' mồi vàng.</p></div>' +
     '<div class="ml-auto grid grid-cols-4 gap-2 text-center text-sm">' + [1, 2, 3].map((l) => '<div class="rounded-xl border-2 p-2 lv' + l + '"><b>' + LV_NAME[l] + '</b><br>' + by[l][0] + '/' + by[l][1] + '</div>').join('') + '<span></span>' + [1, 2, 3, 4, 5].map((p) => '<div class="rounded-xl border-2 border-slate-200 bg-white p-2"><b>Phần ' + p + '</b><br>' + bp[p][0] + '/' + bp[p][1] + '</div>').join('') + '</div></div>' +
     '<div class="mt-5 flex flex-wrap gap-2"><button class="btn btn-main" data-act="estart">Làm đề mới</button><button class="btn" data-act="filter" data-f="wrong">Luyện lại các câu sai</button><button class="btn" data-act="eclose">Về trang thi thử</button></div></section>' +
     '<section class="card mt-4 p-6"><div class="flex flex-wrap items-center gap-2"><h3 class="font-display text-xl font-extrabold text-indigo-800">Xem lại bài</h3>' +
@@ -657,6 +664,7 @@ function cast(k, gold) {
     save(); renderPond(); renderStats();
     const s2 = $('#scene'); if (s2) { s2.classList.add('caught'); }
     modal('<div class="text-center"><p class="font-display text-2xl font-extrabold text-indigo-800">' + (fishes.length > 1 ? 'Trời mưa, cá cắn liền hai con!' : 'Câu được rồi!') + '</p><div class="mt-3 flex flex-wrap justify-center gap-3">' + res.map((x) => '<div class="pop w-40 rounded-xl border-2 border-indigo-700 bg-[#f4f9ff] px-3 py-3"><div class="mx-auto h-20 w-32 v-' + (x.f.v || 'n') + '">' + SPECIES[x.f.k].art() + '</div><b class="block text-indigo-900">' + esc(fishName(x.f)) + '</b><span class="text-sm">' + x.f.cm + ' cm</span>' + (x.isNew ? '<span class="mt-1 block rounded bg-[#ffe14d] text-xs font-bold text-indigo-900">Mới vào sổ</span>' : '') + (x.isRec && !x.isNew ? '<span class="mt-1 block rounded bg-emerald-100 text-xs font-bold text-emerald-800">Kỷ lục mới</span>' : '') + '</div>').join('') + '</div><p class="mt-3 text-sm text-slate-600">Cá được cho vào giỏ. Bán ở quầy chợ để lấy xu.</p><button class="btn btn-main mt-4" data-act="close">Thả câu tiếp</button></div>');
+    if (res.some((x) => x.isNew)) confetti(res.some((x) => x.f.v === 'gold') ? 1.4 : .8);
     checkLevelUp(before);
   }, 1100);
 }
@@ -668,6 +676,7 @@ function castAll() {
   if (!got.length) { toast('Không còn mồi thường để câu (hoặc dây đang rối).', 'warn'); return; }
   const best = got.slice().sort((a, b) => fishValue(b.f) - fishValue(a.f)).slice(0, 6);
   const newN = got.filter((x) => x.isNew).length;
+  if (newN) confetti(1);
   modal('<div class="text-center"><p class="font-display text-2xl font-extrabold text-indigo-800">Câu được ' + got.length + ' con!</p><p class="text-sm text-slate-600">' + (newN ? newN + ' loài mới vào sổ sưu tầm. ' : '') + 'Mấy con đáng giá nhất:</p><div class="mt-3 grid grid-cols-3 gap-2">' + best.map((x) => '<div class="pop rounded-xl border-2 border-indigo-700 bg-[#f4f9ff] p-2"><div class="mx-auto h-12 w-20 v-' + (x.f.v || 'n') + '">' + SPECIES[x.f.k].art() + '</div><b class="block text-xs text-indigo-900">' + esc(fishName(x.f)) + '</b><span class="text-xs">' + x.f.cm + ' cm</span></div>').join('') + '</div><button class="btn btn-main mt-4" data-act="close">Tuyệt</button></div>');
   checkLevelUp(before);
 }
@@ -706,14 +715,14 @@ function renderPond() {
 
 /* ============================ bài tập code ============================ */
 let CX = null, cxLoading = false;
-const SET_NAME = { W3: 'Tuần 3. Cấu trúc lựa chọn', W4: 'Tuần 4. Vòng lặp', W5: 'Tuần 5. Hàm', W6: 'Tuần 6. List, tuple, dictionary', W7: 'Tuần 7. Tìm kiếm và sắp xếp (kèm ôn tập thêm)', W8: 'Tuần 8. Lớp và phương thức', W9: 'Tuần 9 và 10. Hàm nâng cao, đệ quy', HW1: 'Homework 1', HW2: 'Homework 2', DK: 'Bộ bài câu lệnh điều kiện', VL: 'Bộ bài vòng lặp', BH: 'Bộ bài về hàm', MA: 'Bộ bài bổ trợ về mảng', TK: 'Bộ bài tìm kiếm và sắp xếp', DQ1: 'Bộ bài đệ quy 1', DQ2: 'Bộ bài đệ quy 2', NL: 'Bộ bài xử lý ngoại lệ', FI: 'Bộ bài File IO', CL: 'Bài bổ sung về class' };
+const SET_NAME = { W3: 'Tuần 3. Cấu trúc lựa chọn', W4: 'Tuần 4. Vòng lặp', W5: 'Tuần 5. Hàm', W6: 'Tuần 6. List, tuple, dictionary', W7: 'Tuần 7. Tìm kiếm và sắp xếp (kèm ôn tập thêm)', W8: 'Tuần 8. Lớp và phương thức', W9: 'Tuần 9 và 10. Hàm nâng cao, đệ quy', HW1: 'Homework 1', HW2: 'Homework 2', DK: 'Bộ bài câu lệnh điều kiện', VL: 'Bộ bài vòng lặp', BH: 'Bộ bài về hàm', MA: 'Bộ bài bổ trợ về mảng', TK: 'Bộ bài tìm kiếm và sắp xếp', DQ1: 'Bộ bài đệ quy 1', DQ2: 'Bộ bài đệ quy 2', NL: 'Bộ bài xử lý ngoại lệ', FI: 'Bộ bài File IO', CL: 'Bộ bài lớp và đối tượng' };
 function codeState() { if (!S.code) S.code = { cur: null, src: {}, st: {} }; return S.code; }
 function starter(e) {
   if (e.starter) return e.starter;
   if (e.kind === 'fn') { const m = e.sol.split('\n').find((l) => l.startsWith('def ' + e.name)); return (m || 'def ' + e.name + '():') + '\n    # viết code ở đây\n    pass\n'; }
   return '# Đọc dữ liệu bằng input(), in kết quả bằng print()\n';
 }
-function tIn(e, t) { if (e.kind === 'fn') return t.call; let s = t.in || ''; Object.keys(t.files || {}).forEach((k) => { s += (s ? '\n' : '') + '--- file ' + k + ' ---\n' + t.files[k]; }); return s || '(không nhập gì)'; }
+function tIn(e, t) { if (e.kind === 'fn') return (t.show || t.call).replace(/^T\|/, ''); let s = t.in || ''; Object.keys(t.files || {}).forEach((k) => { s += (s ? '\n' : '') + '--- file ' + k + ' ---\n' + t.files[k]; }); return s || '(không nhập gì)'; }
 function descHtml(e) {
   return e.desc.split('\n').map((l) => { const m = /^(Đầu vào|Đầu ra):\s*(.*)$/.exec(l); return m ? '<p><b class="text-indigo-800">' + m[1] + ':</b> ' + inl(m[2]) + '</p>' : '<p>' + inl(l) + '</p>'; }).join('');
 }
@@ -845,7 +854,7 @@ async function grade(e, code, which) {
       '<div><p class="text-[11px] font-semibold text-slate-500">Kết quả của bạn</p><pre>' + esc(x.timeout ? '(dừng sau 4 giây)' : x.err ? x.err : (e.kind === 'fn' ? x.got : x.got) || '(không in gì)') + '</pre></div></div>') + '</div>';
   }).join('') + '</div>';
   renderCodeList();
-  if (which === 'all' && nOk === tests.length) toast('Chính xác! Bài ' + e.id + ' đã qua hết test.', 'ok');
+  if (which === 'all' && nOk === tests.length) { toast(pickCheer(true) + ' Bài ' + e.id + ' đã qua hết test.', 'ok'); confetti(1); }
 }
 function curEx() { const C = codeState(); return CX.find((x) => x.id === C.cur) || CX[0]; }
 function renderCodeList() {

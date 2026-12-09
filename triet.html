@@ -23,6 +23,7 @@
     }
   </style>
   <link rel="stylesheet" href="kit.css" />
+  <script src="fx.js"></script>
   <style>
     :root { --ink: #1e3888; --barn: #c2412d; --hay: #f4c95d; --grass: #7cc26b; --mint: #10a37f; --coral: #ef4565; }
     h1, h2, h3, .font-display { font-family: "Baloo 2", "Be Vietnam Pro", system-ui, sans-serif; letter-spacing: -0.01em; }
@@ -165,6 +166,7 @@ function load() {
 let S = load();
 let warned = false;
 function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) { if (!warned) { warned = true; toast('Trình duyệt không cho lưu tiến độ (ẩn danh hoặc bộ nhớ đầy).', 'warn'); } } }
+window.toast = (m, k) => toast(m, k);
 function toast(msg, kind) {
   const el = document.createElement('div');
   el.className = 'toast ' + (kind || '');
@@ -336,6 +338,7 @@ function setTab(t) {
   renderTabs();
   try { history.replaceState(null, '', '#' + t); } catch (e) {}
   clearInterval(farmTick); farmTick = null;
+  const mn = $('#main'); if (mn) { mn.classList.remove('tab-in'); void mn.offsetWidth; mn.classList.add('tab-in'); }
   if (t === 'home') renderHome();
   else if (t === 'theory') renderTheory();
   else if (t === 'practice') renderPractice();
@@ -504,7 +507,7 @@ function renderPractice() {
     });
     let fb = '';
     if (shown) {
-      fb = '<div class="mt-4 rounded-xl border-2 p-3 ' + (a.c ? 'border-emerald-500 bg-emerald-50' : 'border-rose-400 bg-rose-50') + '"><p class="font-bold ' + (a.c ? 'text-emerald-700' : 'text-rose-700') + '">' + (a.c ? 'Chính xác!' : 'Chưa đúng. Đáp án là ' + LETTERS[q.a] + '.') + '</p>' +
+      fb = '<div class="pop-in mt-4 rounded-xl border-2 p-3 ' + (a.c ? 'border-emerald-500 bg-emerald-50' : 'border-rose-400 bg-rose-50') + '"><p class="font-bold ' + (a.c ? 'text-emerald-700' : 'text-rose-700') + '">' + (a.c ? esc(S.ui.cheer || 'Chính xác!') + (S.ui.combo ? comboChip(S.ui.combo) : '') : esc(S.ui.cheer || 'Chưa đúng.') + ' Đáp án là ' + LETTERS[q.a] + '.') + '</p>' +
         (q.note ? '<p class="mt-1 text-sm text-slate-700">' + esc(q.note) + '</p>' : '') +
         '<p class="mt-1 text-sm"><button class="font-semibold text-indigo-700 underline" data-act="topic" data-k="' + q.t + '">Xem lại lý thuyết: ' + esc(TOPIC[q.t].n) + '</button></p></div>';
     }
@@ -524,8 +527,10 @@ function answerPractice(i) {
   const ok = i === q.a;
   S.answers[q.id] = { c: ok, p: i, t: Date.now() };
   S.ui.fresh = false; S.ui.lastId = q.id;
-  const lvBefore = levelOf(xpNow() - (ok ? 10 : 3)).n;
+  const lvBefore = levelOf(xpNow() - (ok ? 10 : 3)).n, today = dayKey(Date.now()), goal = S.goal || 20, wasBelow = (S.days[today] || 0) < goal;
   const gain = onAnswer(q, ok, 'practice');
+  S.ui.combo = fxAnswer(ok, { levelUp: levelOf(xpNow()).n > lvBefore, goal: wasBelow && (S.days[today] || 0) >= goal });
+  S.ui.cheer = pickCheer(ok);
   save(); renderPractice(); renderStats();
   if (gain) toast('+' + gain + ' thóc cho trang trại', 'ok');
   checkLevelUp(lvBefore);
@@ -608,6 +613,7 @@ function submitExam(auto) {
   S.exams.push({ t: Date.now(), score: E.score, ok, n: E.ids.length, dur: E.dur });
   save(); renderStats(); renderExam();
   if (auto) toast('Hết giờ, bài đã được nộp tự động.', 'warn');
+  if (E.score >= 8) confetti(E.score >= 9 ? 1.4 : 1);
   checkLevelUp(lvBefore);
 }
 function renderExamResult(E) {
@@ -620,7 +626,7 @@ function renderExamResult(E) {
     (x.p == null ? '<p class="mt-1 text-sm font-semibold text-rose-600">Bạn bỏ trống câu này.</p>' : '') + (x.q.note ? '<p class="mt-1 text-sm text-slate-600">' + esc(x.q.note) + '</p>' : '') +
     '<button class="mt-1 text-sm font-semibold text-indigo-700 underline" data-act="topic" data-k="' + x.q.t + '">Xem lý thuyết: ' + esc(TOPIC[x.q.t].n) + '</button></div>').join('');
   const mm = Math.round(E.dur / 60000);
-  $('#main').innerHTML = '<section class="k-board p-6 sm:p-8"><div class="flex flex-wrap items-center gap-5"><div class="w-28">' + art('cho', E.score >= 5 ? 'happy' : '') + '</div><div><p class="text-sm text-slate-500">Kết quả thi thử</p><p class="font-display text-5xl font-extrabold text-indigo-800">' + E.score.toFixed(1) + '<span class="text-2xl text-slate-400">/10</span></p><p class="font-semibold">Đúng ' + E.ok + '/' + E.ids.length + ' câu, làm trong ' + (mm ? mm + ' phút' : 'chưa đến 1 phút') + '. Thưởng ' + E.bonus + ' thóc.</p></div>' +
+  $('#main').innerHTML = '<section class="k-board p-6 sm:p-8"><div class="flex flex-wrap items-center gap-5"><div class="w-28">' + art('cho', E.score >= 5 ? 'happy' : '') + '</div><div><p class="text-sm text-slate-500">Kết quả thi thử</p><p class="font-display text-5xl font-extrabold text-indigo-800">' + E.score.toFixed(1) + '<span class="text-2xl text-slate-400">/10</span> ' + starsHtml(E.score >= 9 ? 3 : E.score >= 7 ? 2 : E.score >= 5 ? 1 : 0) + '</p><p class="font-semibold">Đúng ' + E.ok + '/' + E.ids.length + ' câu, làm trong ' + (mm ? mm + ' phút' : 'chưa đến 1 phút') + '. Thưởng ' + E.bonus + ' thóc.</p></div>' +
     '<div class="ml-auto grid grid-cols-3 gap-2 text-center text-sm">' + [1, 2, 3].map((l) => '<div class="rounded-xl border-2 p-2 lv' + l + '"><b>' + LV_NAME[l] + '</b><br>' + by[l][0] + '/' + by[l][1] + '</div>').join('') + [1, 2, 3].map((c) => '<div class="rounded-xl border-2 border-slate-200 p-2"><b>Chương ' + c + '</b><br>' + byc[c][0] + '/' + byc[c][1] + '</div>').join('') + '</div></div>' +
     '<div class="mt-5 flex flex-wrap gap-2"><button class="btn btn-main" data-act="estart">Làm đề mới</button><button class="btn" data-act="filter" data-f="wrong">Luyện lại các câu sai</button><button class="btn" data-act="eclose">Về trang thi thử</button></div></section>' +
     '<section class="card mt-4 p-6"><div class="flex flex-wrap items-center gap-2"><h3 class="font-display text-xl font-extrabold text-indigo-800">Xem lại bài</h3>' +

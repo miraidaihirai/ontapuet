@@ -47,3 +47,28 @@ body.kit { font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", 
 .k-float { position: absolute; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .k-tile, .k-cta, .k-switch { transition: none; } }
 }
+
+/* hiệu ứng */
+#fx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 80; }
+.pop-in { animation: popIn .38s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes popIn { 0% { transform: scale(.88); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.tab-in { animation: tabIn .3s ease-out; }
+@keyframes tabIn { from { opacity: 0; transform: translateY(8px); } }
+.k-ring { animation: ringIn .9s ease-out; }
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+@keyframes ringIn { from { --p: 0; } }
+.k-bar > i { animation: growX .9s ease-out; transform-origin: left; }
+@keyframes growX { from { transform: scaleX(0); } }
+.k-bubble { animation: bubbleIn .45s cubic-bezier(.2, 1.4, .4, 1); transform-origin: left center; }
+@keyframes bubbleIn { from { transform: scale(.7); opacity: 0; } }
+.combo-chip { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; padding: 1px 8px; border-radius: 99px; border: 2px solid #f59e0b; background: #fff7e0; color: #b45309; font-weight: 800; font-size: 13px; animation: popIn .4s cubic-bezier(.2, 1.6, .4, 1); }
+.stars { display: inline-flex; gap: 4px; font-size: 34px; line-height: 1; }
+.stars span { color: #e2e8f0; animation: starPop .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.stars span.on { color: #f5b301; text-shadow: 2px 2px 0 #1e3888; }
+@keyframes starPop { 0% { transform: scale(0) rotate(-30deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
+.react-jump { animation: jump .6s ease-out; }
+@keyframes jump { 30% { transform: translateY(-14px) scale(1.04); } 60% { transform: translateY(0) scale(.98); } }
+.react-tilt { animation: tilt .6s ease-in-out; }
+@keyframes tilt { 25% { transform: rotate(-8deg); } 75% { transform: rotate(6deg); } }
+.mini-mascot { width: 54px; flex: none; }
+@media (prefers-reduced-motion: reduce) { .pop-in, .tab-in, .k-ring, .k-bar > i, .k-bubble, .combo-chip, .stars span, .react-jump, .react-tilt { animation: none !important; } }
