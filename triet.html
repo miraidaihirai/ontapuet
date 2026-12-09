@@ -22,11 +22,11 @@
       --font-sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
     }
   </style>
+  <link rel="stylesheet" href="kit.css" />
   <style>
     :root { --ink: #1e3888; --barn: #c2412d; --hay: #f4c95d; --grass: #7cc26b; --mint: #10a37f; --coral: #ef4565; }
     h1, h2, h3, .font-display { font-family: "Baloo 2", "Be Vietnam Pro", system-ui, sans-serif; letter-spacing: -0.01em; }
-    body { background: #f6f3ea; }
-    .card { background: #fff; border: 2px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink); }
+    .card { background: #fff; border: 2px solid var(--ink); border-radius: 18px; box-shadow: 4px 4px 0 var(--ink); }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border: 2px solid var(--ink); border-radius: 12px; padding: .45rem .9rem; font-weight: 700; background: #fff; color: var(--ink); box-shadow: 2px 2px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
     .btn:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
     .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
@@ -116,27 +116,22 @@
     :focus-visible { outline: 3px solid #f4c95d; outline-offset: 2px; }
   </style>
 </head>
-<body class="min-h-screen text-slate-800 antialiased">
-  <header id="hdr" class="sticky top-0 z-40 border-b-2 border-indigo-700 bg-[#fffdf6]/95 backdrop-blur">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
-      <a href="./" class="flex min-w-0 items-center gap-2" title="Về trang chọn môn">
-        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-indigo-700 bg-[#ffe14d] shadow-[3px_3px_0_#1e3888]" id="logoArt"></span>
+<body class="kit min-h-screen antialiased">
+  <header id="hdr" class="k-hdr">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2">
+      <a href="./" class="flex min-w-0 flex-1 items-center gap-2 md:flex-none" title="Về trang chọn môn">
+        <span class="k-logo" id="logoArt"></span>
         <span class="min-w-0 leading-tight">
           <span class="block truncate font-display text-lg font-extrabold text-indigo-800">Ôn tập cuối kì</span>
           <span class="block truncate text-xs text-slate-500">Triết học Mác - Lênin</span>
         </span>
       </a>
-      <nav class="order-3 flex w-full gap-1 overflow-x-auto rounded-xl bg-[#efe7d2] p-1 md:order-none md:w-auto" role="tablist" aria-label="Chọn phần ôn tập">
-        <button class="tab-btn" role="tab" data-tab="theory">Lý thuyết</button>
-        <button class="tab-btn" role="tab" data-tab="practice">Luyện tập</button>
-        <button class="tab-btn" role="tab" data-tab="exam">Thi thử</button>
-        <button class="tab-btn" role="tab" data-tab="farm">Trang trại</button>
-      </nav>
-      <div id="hdrStats" class="ml-auto flex flex-wrap items-center justify-end gap-1.5 text-xs"></div>
-      <a href="./" class="btn btn-sm">Đổi môn</a>
+      <nav class="k-tabs order-3 w-full md:order-none md:w-auto" role="tablist" aria-label="Chọn phần ôn tập" id="tabs"></nav>
+      <div id="hdrStats" class="ml-auto flex flex-wrap items-center justify-end gap-1.5"></div>
+      <a href="./" class="k-switch">Đổi môn</a>
     </div>
   </header>
-  <main id="main" class="mx-auto max-w-6xl px-3 py-5 sm:px-4">
+  <main id="main" class="mx-auto max-w-7xl px-3 py-5 sm:px-4">
     <div class="py-20 text-center text-slate-500">Đang tải dữ liệu ôn tập…</div>
   </main>
   <div id="toasts" class="pointer-events-none fixed inset-x-0 bottom-4 z-[70] flex flex-col items-center gap-2 px-4"></div>
@@ -160,8 +155,8 @@ const CH_NAME = { 1: 'Chương 1. Triết học và vai trò của triết học
 
 let DB = null, TOPIC = {};
 function defState() {
-  return { v: 1, answers: {}, wrong: {}, starred: {}, days: {}, exams: [], examSession: null,
-    farm: null, ui: { tab: 'theory', topic: 'c1-th', filter: 'all', idx: 0, list: [], fresh: true } };
+  return { v: 1, answers: {}, wrong: {}, starred: {}, days: {}, exams: [], examSession: null, goal: 20, qod: null,
+    farm: null, ui: { tab: 'home', topic: 'c1-th', filter: 'all', idx: 0, list: [], fresh: true } };
 }
 function load() {
   try { const r = JSON.parse(localStorage.getItem(STORE)); if (r && r.v === 1) { const b = defState(); return Object.assign(b, r, { ui: Object.assign(b.ui, r.ui || {}) }); } } catch (e) {}
@@ -312,27 +307,101 @@ function onAnswer(q, ok, from) {
 }
 
 /* ============================ khung chung ============================ */
+const KI = {
+  fire: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 C14 7 19 9 18 15 A6 6 0 0 1 6 15 C6 11 9 10 9 6 C11 8 12 9 12 2Z" fill="#ff7a45" stroke="' + INK + '" stroke-width="1.4" stroke-linejoin="round"/><path d="M12 12 C13 14 15 15 14.5 17.5 A2.6 2.6 0 0 1 9.5 17.5 C9.5 15.5 11.5 15 12 12Z" fill="#ffd23f"/></svg>',
+  star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 l2.6 5.6 6 .7 -4.5 4.1 1.2 6 -5.3 -3 -5.3 3 1.2 -6 -4.5 -4.1 6 -.7Z" fill="#ffe14d" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+  check: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="#10a37f" stroke="' + INK + '" stroke-width="1.4"/><path d="M7.5 12.5 l3 3 6 -7" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+const TAB_ICON = {
+  home: '<svg viewBox="0 0 24 24"><path d="M3 11 L12 4 L21 11 V20 H14 V14 H10 V20 H3Z" fill="#ffe14d" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/></svg>',
+  theory: '<svg viewBox="0 0 24 24"><path d="M3 5 Q8 3 12 6 Q16 3 21 5 V19 Q16 17 12 20 Q8 17 3 19Z" fill="#fff" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6 V20" stroke="' + INK + '" stroke-width="1.4"/><path d="M6 9 h3 M6 12 h3 M15 9 h3 M15 12 h3" stroke="#8ea5e1" stroke-width="1.4"/></svg>',
+  practice: '<svg viewBox="0 0 24 24"><path d="M4 20 L5 15 L16 4 L20 8 L9 19Z" fill="#ffe14d" stroke="' + INK + '" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 6 L18 10" stroke="' + INK + '" stroke-width="1.4"/><path d="M4 20 L5 15 L9 19Z" fill="#f4b183"/></svg>',
+  exam: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="#fff" stroke="' + INK + '" stroke-width="1.6"/><path d="M8 8 h8 M8 12 h8 M8 16 h5" stroke="#8ea5e1" stroke-width="1.6" stroke-linecap="round"/><circle cx="17.5" cy="17.5" r="4" fill="#ef4565" stroke="' + INK + '" stroke-width="1.4"/><path d="M17.5 15.6 V17.6 L18.8 18.6" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round"/></svg>',
+  farm: '<svg viewBox="0 0 24 24"><path d="M3 10 L12 4 L21 10Z" fill="#a8361f" stroke="' + INK + '" stroke-width="1.5" stroke-linejoin="round"/><rect x="5" y="10" width="14" height="10" fill="#c2412d" stroke="' + INK + '" stroke-width="1.5"/><rect x="9.5" y="13" width="5" height="7" fill="#fff1dd" stroke="' + INK + '" stroke-width="1.3"/></svg>'
+};
+const TABS = [['home', 'Tổng quan'], ['theory', 'Lý thuyết'], ['practice', 'Luyện tập'], ['exam', 'Thi thử'], ['farm', 'Trang trại']];
+function renderTabs() { $('#tabs').innerHTML = TABS.map((t) => '<button class="k-tab" role="tab" data-tab="' + t[0] + '" aria-selected="' + (S.ui.tab === t[0]) + '">' + TAB_ICON[t[0]] + '<span>' + t[1] + '</span></button>').join(''); }
 function renderStats() {
   const L = levelOf(xpNow()), F = farmState();
   const all = stats(pracPool());
-  $('#hdrStats').innerHTML = '<span class="chip" title="' + esc(L.name) + '">Cấp ' + L.n + '</span>' +
-    '<span class="chip" title="Thóc">' + ICON.grain + ' ' + F.grain + '</span>' +
-    '<span class="chip" title="Xu">' + ICON.coin + ' ' + F.coins + '</span>' +
-    '<span class="chip hidden sm:inline-flex" title="Câu đã làm (không tính phần tự học)">' + all.done + '/' + all.total + ' câu</span>';
+  $('#hdrStats').innerHTML = '<span class="k-stat hidden 2xl:inline-flex" title="Chuỗi ngày học">' + KI.fire + streak() + ' ngày</span>' +
+    '<span class="k-stat hidden sm:inline-flex" title="' + esc(L.name) + '">' + KI.star + 'Cấp ' + L.n + '</span>' +
+    '<span class="k-stat hidden sm:inline-flex" title="Thóc">' + ICON.grain + F.grain + '</span>' +
+    '<span class="k-stat hidden 2xl:inline-flex" title="Xu">' + ICON.coin + F.coins + '</span>' +
+    '<span class="k-stat" title="Câu đúng (không tính phần tự học)">' + KI.check + all.ok + '/' + all.total + '</span>';
 }
 function setTab(t) {
-  if (!['theory', 'practice', 'exam', 'farm'].includes(t)) t = 'theory';
+  if (!TABS.some((x) => x[0] === t)) t = 'home';
   S.ui.tab = t; save();
-  $$('.tab-btn').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === t ? 'true' : 'false'));
+  renderTabs();
   try { history.replaceState(null, '', '#' + t); } catch (e) {}
   clearInterval(farmTick); farmTick = null;
-  if (t === 'theory') renderTheory();
+  if (t === 'home') renderHome();
+  else if (t === 'theory') renderTheory();
   else if (t === 'practice') renderPractice();
   else if (t === 'exam') renderExam();
   else renderFarm();
   renderStats();
   document.documentElement.style.setProperty('--hdr', $('#hdr').offsetHeight + 'px');
   window.scrollTo(0, 0);
+}
+
+/* ============================ tổng quan ============================ */
+const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+function streak() {
+  let n = 0; const d = new Date(); d.setHours(12);
+  if (!S.days[dayKey(d)]) d.setDate(d.getDate() - 1);
+  while (S.days[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function greet() { const h = new Date().getHours(); return h < 5 ? 'Khuya rồi, ôn nhẹ thôi nhé' : h < 11 ? 'Chào buổi sáng, vào học nhé' : h < 13 ? 'Chào buổi trưa, học một chút nhé' : h < 18 ? 'Chào buổi chiều, học tiếp nhé' : 'Chào buổi tối, học tiếp nhé'; }
+function qodToday() { const P = pracPool(); return P[hash('triet' + dayKey(Date.now())) % P.length]; }
+const CH_ART = { 1: 'ga', 2: 'heo', 3: 'bo' };
+function nextTopic() {
+  let best = null;
+  DB.topics.filter((t) => !t.self).forEach((t) => { const s = stats(topicQs(t.k)); const r = s.done / s.total; if (r < 1 && (!best || r < best.r - 0.001)) best = { t, r }; });
+  return best ? best.t : DB.topics[0];
+}
+function renderHome() {
+  const today = dayKey(Date.now()), doneToday = S.days[today] || 0, goal = S.goal || 20;
+  const pct = Math.min(100, Math.round(doneToday * 100 / goal)), st = streak(), L = levelOf(xpNow());
+  const lp = L.next ? Math.round((L.xp - L.cur) * 100 / (L.next - L.cur)) : 100;
+  const nt = nextTopic(), all = stats(pracPool()), wrongN = Object.keys(S.wrong).length, F = farmState();
+  const sick = F.animals.filter((a) => a.sick).length;
+  const tip = !all.done ? 'Mình là Bông. Mỗi câu đúng cho bạn một nắm thóc nuôi gà ở Trang trại. Bắt đầu từ chương 1 nhé.'
+    : sick ? 'Có ' + sick + ' bạn trong trang trại đang bị cảm vì câu làm sai. Làm đúng lại câu đó để chữa nhé.'
+    : wrongN ? 'Bạn đang có ' + wrongN + ' câu sai. Sửa đúng một câu từng sai được 2 thóc.'
+    : doneToday < goal ? 'Hôm nay còn ' + (goal - doneToday) + ' câu nữa là đạt mục tiêu. Cố lên!'
+    : 'Đạt mục tiêu hôm nay rồi. Ra trang trại cho các bạn ăn nhé.';
+  const wd = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  let week = '';
+  for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); const k = dayKey(d); week += '<div class="flex flex-col items-center gap-1"><span class="k-day ' + (S.days[k] ? 'on' : '') + (i === 0 ? ' today' : '') + '" title="' + (S.days[k] || 0) + ' câu"></span><span class="text-[11px] text-slate-500">' + wd[d.getDay()] + '</span></div>'; }
+  const end = new Date(); end.setHours(12);
+  const start = new Date(end); start.setDate(start.getDate() - (11 * 7 + ((end.getDay() + 6) % 7)));
+  let heat = '', activeDays = 0, sum = 0;
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) { const v = S.days[dayKey(d)] || 0; if (v) { activeDays++; sum += v; } const c = !v ? '' : v < 5 ? 'h1' : v < 15 ? 'h2' : v < 30 ? 'h3' : 'h4'; heat += '<i class="' + c + (dayKey(d) === today ? ' now' : '') + '" title="' + d.getDate() + '/' + (d.getMonth() + 1) + ': ' + v + ' câu"></i>'; }
+  const q = qodToday(), qd = S.qod && S.qod.day === today ? S.qod : null;
+  const qodHtml = '<div class="k-panel"><div class="flex items-center gap-2"><span class="w-5">' + KI.star + '</span><b class="font-display text-lg text-indigo-800">Câu hỏi của ngày</b>' + (qd ? '' : '<span class="rounded-md bg-[#ffe14d] px-1.5 text-xs font-bold text-indigo-900">Mới</span>') + '<span class="ml-auto truncate text-xs text-slate-500">' + esc(TOPIC[q.t].n) + '</span></div>' +
+    '<p class="mt-2 text-[15px] font-semibold">' + esc(q.q) + '</p><div class="mt-2 grid gap-1.5">' + q.o.map((o, i) => { const cls = qd ? (i === q.a ? 'ok' : i === qd.p ? 'bad' : '') : ''; return '<button class="opt ' + cls + '" data-act="qod" data-i="' + i + '"' + (qd ? ' disabled' : '') + '><span class="key">' + LETTERS[i] + '</span><span class="pt-0.5">' + esc(o) + '</span></button>'; }).join('') + '</div>' +
+    (qd ? '<p class="mt-2 text-sm ' + (qd.p === q.a ? 'text-emerald-700' : 'text-rose-700') + '"><b>' + (qd.p === q.a ? 'Chính xác!' : 'Chưa đúng.') + '</b> ' + esc(q.note || '') + ' Mai có câu mới.</p>' : '') + '</div>';
+  let tiles = '';
+  [1, 2, 3].forEach((c) => {
+    tiles += '<p class="col-span-full mt-2 text-xs font-bold text-slate-500">' + esc(CH_NAME[c]) + '</p>';
+    DB.topics.filter((t) => t.c === c).forEach((t) => { const s = stats(topicQs(t.k)); const p = Math.round(s.ok * 100 / s.total); tiles += '<button class="k-tile" data-act="topic" data-k="' + t.k + '"><span class="w-10 shrink-0">' + art(CH_ART[c], 'happy') + '</span><span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold text-slate-800">' + esc(t.n) + (t.self ? ' <span class="rounded bg-amber-200 px-1 text-[10px] font-bold text-amber-900">tự học</span>' : '') + '</span><span class="mt-1 flex items-center gap-2"><span class="k-bar flex-1"><i style="width:' + p + '%"></i></span><span class="text-[11px] font-semibold text-slate-500">' + s.ok + '/' + s.total + '</span></span></span></button>'; });
+  });
+  const last = (S.exams || []).slice(-1)[0];
+  $('#main').innerHTML = '<section class="k-board p-5 sm:p-7">' +
+    '<div class="flex flex-wrap items-start gap-4"><div class="w-20 shrink-0 sm:w-24">' + art('ga', isNight() ? 'sleep' : 'happy') + '</div>' +
+    '<div class="min-w-0 flex-1"><h1 class="text-3xl font-extrabold text-indigo-900 sm:text-4xl"><span class="hl">' + greet() + '</span></h1><div class="k-bubble mt-3 max-w-xl"><b class="text-indigo-800">Gà Bông:</b> ' + esc(tip) + '</div></div>' +
+    '<button class="k-cta" data-act="drill" data-k="' + nt.k + '">Luyện tiếp: ' + esc(nt.n) + '</button></div>' +
+    '<div class="mt-6 grid gap-4 lg:grid-cols-[1fr_1.3fr_1.2fr]">' +
+    '<div class="k-panel flex items-center gap-4"><div class="k-ring" style="--p:' + pct + '"><div><b class="font-display text-3xl text-indigo-900">' + doneToday + '</b><span class="text-xs text-slate-500">/ ' + goal + ' câu</span></div></div><div><p class="font-display text-lg font-bold text-indigo-900">Hôm nay</p><label class="mt-1 flex items-center gap-2 text-xs text-slate-500">Mục tiêu mỗi ngày <select class="chip" data-act="goal">' + [10, 20, 30, 50].map((g) => '<option value="' + g + '"' + (g === goal ? ' selected' : '') + '>' + g + ' câu</option>').join('') + '</select></label></div></div>' +
+    '<div class="k-panel"><div class="flex items-center gap-2"><span class="w-8">' + KI.fire + '</span><b class="font-display text-3xl text-indigo-900">' + st + '</b><span class="text-sm font-semibold text-slate-600">ngày học liên tiếp</span></div><div class="mt-2 flex gap-2">' + week + '</div></div>' +
+    '<div class="k-panel"><p class="flex items-baseline gap-2"><b class="font-display text-3xl text-indigo-900">Cấp ' + L.n + '</b><span class="text-sm font-semibold text-slate-600">' + esc(L.name) + '</span></p><div class="k-bar mt-2"><i style="width:' + lp + '%"></i></div><p class="mt-2 text-xs text-slate-500">' + L.xp + ' điểm kinh nghiệm' + (L.next ? ', còn ' + (L.next - L.xp) + ' điểm để lên cấp ' + (L.n + 1) : '') + '. Câu đúng 10 điểm, câu sai 3 điểm, mỗi bài thi thử 40 điểm.</p></div></div>' +
+    '<div class="mt-4 grid gap-4 lg:grid-cols-2"><div class="k-panel"><p class="font-display text-lg font-bold text-indigo-900">Bản đồ chăm chỉ</p><p class="text-xs text-slate-500">' + activeDays + ' ngày học, ' + sum + ' câu trong 12 tuần gần nhất</p><div class="mt-3 overflow-x-auto"><div class="k-heat">' + heat + '</div></div><div class="mt-2 flex items-center gap-1 text-[11px] text-slate-500">Ít <span class="k-heat" style="grid-template-rows:13px"><i></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i></span> Nhiều</div>' +
+    '<div class="mt-4 grid grid-cols-3 gap-2 text-center"><div class="rounded-xl bg-white p-2"><b class="font-display text-2xl text-indigo-900">' + all.done + '</b><p class="text-[11px] text-slate-500">câu đã làm</p></div><div class="rounded-xl bg-white p-2"><b class="font-display text-2xl text-indigo-900">' + all.ok + '</b><p class="text-[11px] text-slate-500">câu đúng</p></div><div class="rounded-xl bg-white p-2"><b class="font-display text-2xl text-indigo-900">' + (last ? last.score.toFixed(1) : '-') + '</b><p class="text-[11px] text-slate-500">thi thử gần nhất</p></div></div></div>' + qodHtml + '</div>' +
+    '<div class="mt-6 flex flex-wrap items-end justify-between gap-2"><h2 class="font-display text-2xl font-extrabold text-indigo-900">Tiến độ theo chủ đề</h2><span class="text-xs text-slate-500">Bấm vào chủ đề để mở lý thuyết.</span></div>' +
+    '<div class="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">' + tiles + '</div></section>';
 }
 
 /* ============================ lý thuyết ============================ */
@@ -374,9 +443,9 @@ function renderTheory() {
   });
   const T = TOPIC[cur], qs = topicQs(cur), st = stats(qs);
   const selfNote = T.self ? '<div class="mb-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm text-amber-900"><b>Phần tự học.</b> Theo thông báo của giảng viên, nội dung này không có trong đề thi cuối kỳ (thông báo ghi năm học 2021 - 2022, bạn nên hỏi lại lớp mình). Đề thi thử trên trang không lấy câu từ phần này.</div>' : '';
-  $('#main').innerHTML = '<div class="grid gap-4 lg:grid-cols-[290px_1fr]">' +
-    '<aside class="card h-fit p-2 lg:sticky lg:top-[calc(var(--hdr)+12px)] lg:max-h-[calc(100vh-var(--hdr)-24px)] lg:overflow-auto"><p class="px-2 pt-1 font-display text-lg font-extrabold text-indigo-800">Đề cương</p>' + nav + '</aside>' +
-    '<article class="card p-5 sm:p-7"><p class="text-xs font-semibold text-slate-500">' + esc(CH_NAME[T.c]) + '</p><h2 class="font-display text-2xl font-extrabold text-indigo-800">' + esc(T.n) + '</h2>' +
+  $('#main').innerHTML = '<div class="grid grid-cols-1 gap-4 lg:grid-cols-[300px_1fr]">' +
+    '<select class="chip w-full py-2 text-sm lg:hidden" data-act="topicjump">' + DB.topics.map((t) => '<option value="' + t.k + '"' + (t.k === cur ? ' selected' : '') + '>' + esc(t.n) + (t.self ? ' (tự học)' : '') + '</option>').join('') + '</select><aside class="card hidden h-fit p-2 lg:block lg:sticky lg:top-[calc(var(--hdr)+12px)] lg:max-h-[calc(100vh-var(--hdr)-24px)] lg:overflow-auto"><p class="px-2 pt-1 font-display text-lg font-extrabold text-indigo-800">Đề cương</p>' + nav + '</aside>' +
+    '<article class="k-board min-w-0 p-5 sm:p-8"><p class="text-xs font-semibold text-slate-500">' + esc(CH_NAME[T.c]) + '</p><h2 class="font-display text-2xl font-extrabold leading-tight text-indigo-900 sm:text-3xl"><span class="hl">' + esc(T.n) + '</span></h2>' +
     '<div class="my-3 flex flex-wrap items-center gap-2"><span class="chip">' + qs.length + ' câu trắc nghiệm</span><span class="chip">Đúng ' + st.ok + ', đã làm ' + st.done + '</span><button class="btn btn-sm btn-main" data-act="drill" data-k="' + cur + '">Luyện câu hỏi phần này</button></div>' + selfNote +
     '<div class="theory">' + mdTheory(DB.theory[cur] || '') + '</div>' +
     '<p class="mt-6 border-t border-slate-200 pt-3 text-xs text-slate-500">Nguồn: Đề cương chi tiết bài giảng học phần Triết học Mác - Lênin (PHI1006, ĐHQGHN). Phần Nhà nước bổ sung từ giáo trình Bộ GD&amp;ĐT 2019.</p></article></div>';
@@ -440,14 +509,14 @@ function renderPractice() {
         '<p class="mt-1 text-sm"><button class="font-semibold text-indigo-700 underline" data-act="topic" data-k="' + q.t + '">Xem lại lý thuyết: ' + esc(TOPIC[q.t].n) + '</button></p></div>';
     }
     const grid = ids.map((id, i) => { const x = S.answers[id]; return '<button class="nav-cell ' + (x ? (x.c ? 'ok' : 'bad') : '') + (i === S.ui.idx ? ' cur' : '') + '" data-act="goto" data-i="' + i + '">' + (i + 1) + '</button>'; }).join('');
-    body = '<div class="grid gap-4 lg:grid-cols-[1fr_300px]"><section class="card p-5 sm:p-6">' +
+    body = '<div class="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_300px]"><section class="k-board min-w-0 p-5 sm:p-7">' +
       '<div class="flex flex-wrap items-center gap-1.5"><span class="font-display text-lg font-extrabold text-indigo-800">Câu ' + (S.ui.idx + 1) + '/' + ids.length + '</span>' + qMeta(q) +
       '<button class="ml-auto text-xl ' + (S.starred[q.id] ? 'text-amber-500' : 'text-slate-300') + '" data-act="star" title="Đánh dấu câu khó" aria-label="Đánh dấu">★</button></div>' +
       '<p class="mt-3 text-[17px] font-semibold leading-relaxed text-slate-900">' + esc(q.q) + '</p><div class="mt-4 space-y-2">' + opts + '</div>' + fb +
       '<div class="mt-5 flex items-center justify-between gap-2"><button class="btn btn-sm" data-act="prev"' + (S.ui.idx ? '' : ' disabled') + '>Câu trước</button><span class="hidden text-xs text-slate-400 sm:inline">Phím A, B, C, D để chọn; Enter để sang câu</span><button class="btn btn-sm btn-ink" data-act="next">' + (S.ui.idx < ids.length - 1 ? 'Câu tiếp' : 'Về câu đầu') + '</button></div></section>' +
       '<aside class="card h-fit p-4"><p class="font-display font-extrabold text-indigo-800">' + esc(filterLabel(S.ui.filter)) + '</p><p class="text-xs text-slate-500">Xanh là đúng, đỏ là sai</p><div class="mt-2 flex max-h-[360px] flex-wrap gap-1.5 overflow-auto">' + grid + '</div></aside></div>';
   }
-  $('#main').innerHTML = '<div class="mb-4 flex flex-wrap items-center gap-1.5">' + chips + '<select class="chip" data-act="topicsel"><option value="">Chọn chủ đề…</option>' + topicOpts + '</select></div>' + body;
+  $('#main').innerHTML = '<div class="mb-4 flex flex-wrap items-center gap-1.5">' + chips + '<select class="chip max-w-full" data-act="topicsel"><option value="">Chọn chủ đề…</option>' + topicOpts + '</select></div>' + body;
 }
 function answerPractice(i) {
   const ids = S.ui.list, q = Q(ids[S.ui.idx]);
@@ -498,7 +567,7 @@ function renderExam() {
     const done = Object.keys(E.picks).length;
     const grid = E.ids.map((id, i) => '<button class="nav-cell ' + (E.picks[id] != null ? 'done' : '') + (i === E.idx ? ' cur' : '') + '" data-act="egoto" data-i="' + i + '">' + (i + 1) + '</button>').join('');
     $('#main').innerHTML = '<div class="exam-bar mb-4 card flex flex-wrap items-center gap-3 px-4 py-2"><span class="font-display text-lg font-extrabold text-indigo-800">Thi thử</span><span class="chip">Đã làm ' + done + '/' + E.ids.length + '</span><span id="eTime" class="ml-auto font-display text-2xl font-extrabold tabular-nums text-indigo-800"></span><button class="btn btn-sm btn-main" data-act="esubmit">Nộp bài</button></div>' +
-      '<div class="grid gap-4 lg:grid-cols-[1fr_300px]"><section class="card p-5 sm:p-6"><div class="flex items-center gap-2"><span class="font-display text-lg font-extrabold text-indigo-800">Câu ' + (E.idx + 1) + '</span><span class="text-xs text-slate-500">' + esc(CH_NAME[q.c].split('.')[0]) + '</span></div>' +
+      '<div class="grid grid-cols-1 gap-4 lg:grid-cols-[1fr_300px]"><section class="k-board min-w-0 p-5 sm:p-7"><div class="flex items-center gap-2"><span class="font-display text-xl font-extrabold text-indigo-900">Câu ' + (E.idx + 1) + '</span><span class="text-xs text-slate-500">' + esc(CH_NAME[q.c].split('.')[0]) + '</span></div>' +
       '<p class="mt-3 text-[17px] font-semibold leading-relaxed text-slate-900">' + esc(q.q) + '</p><div class="mt-4 space-y-2">' + opts + '</div>' +
       '<div class="mt-5 flex justify-between"><button class="btn btn-sm" data-act="eprev"' + (E.idx ? '' : ' disabled') + '>Câu trước</button><button class="btn btn-sm btn-ink" data-act="enext"' + (E.idx < E.ids.length - 1 ? '' : ' disabled') + '>Câu tiếp</button></div></section>' +
       '<aside class="card h-fit p-4"><p class="font-display font-extrabold text-indigo-800">Bảng câu hỏi</p><p class="text-xs text-slate-500">Ô xanh là câu đã chọn đáp án</p><div class="mt-2 flex flex-wrap gap-1.5">' + grid + '</div></aside></div>';
@@ -510,10 +579,10 @@ function renderExam() {
   const pool = examPool(), cnt = { 1: 0, 2: 0, 3: 0 };
   pool.forEach((q) => cnt[q.lv]++);
   const hist = (S.exams || []).slice().reverse().slice(0, 8).map((x) => '<li class="flex justify-between border-b border-slate-100 py-1.5 text-sm"><span>' + new Date(x.t).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + '</span><span class="font-semibold">' + x.score.toFixed(1) + ' điểm (' + x.ok + '/' + x.n + ')</span></li>').join('');
-  $('#main').innerHTML = '<div class="grid gap-4 md:grid-cols-[1fr_320px]"><section class="card p-6"><h2 class="font-display text-2xl font-extrabold text-indigo-800">Thi thử như đề thật</h2>' +
+  $('#main').innerHTML = '<div class="grid gap-4 md:grid-cols-[1fr_320px]"><section class="k-board p-6 sm:p-8"><div class="flex items-start gap-4"><div class="w-20 shrink-0">' + art('ga', 'happy') + '</div><div><h2 class="font-display text-3xl font-extrabold text-indigo-900"><span class="hl">Thi thử như đề thật</span></h2><p class="text-sm text-slate-500">50 câu trắc nghiệm trong 60 phút</p></div></div>' +
     '<ul class="mt-3 space-y-1.5 text-[15px]"><li>50 câu trắc nghiệm, mỗi câu 4 phương án, chọn 1 đáp án đúng nhất.</li><li>Thời gian 60 phút, hết giờ tự nộp bài.</li><li>Tỉ lệ: 25 câu dễ (50%), 20 câu trung bình (40%), 5 câu khó (10%).</li><li>Không lấy câu ở phần tự học (Dân tộc, quan hệ giai cấp - dân tộc - nhân loại, Cách mạng xã hội, quần chúng nhân dân và lãnh tụ).</li><li>Câu xếp theo thứ tự chương 1, 2, 3. Đáp án chỉ hiện sau khi nộp bài.</li><li>Đề lấy từ bộ 302 câu, đề minh họa 2023 và demo 2025 (đều có 4 phương án). Bộ Trắc nghiệm thêm chỉ có 3 phương án và vài đáp án gốc chưa chắc chắn, nên chỉ dùng để luyện.</li></ul>' +
     '<p class="mt-3 rounded-xl bg-[#fff6d6] p-3 text-sm text-amber-900">Ngân hàng câu không ghi sẵn mức độ, nên trang tự xếp: câu hỏi khái niệm trực tiếp là dễ; câu phủ định, điền khuyết, trích dẫn, chọn phương án đầy đủ nhất là trung bình; câu tình huống, thành ngữ, ví dụ thực tế và vận dụng vào Việt Nam là khó. Hiện có ' + cnt[1] + ' câu dễ, ' + cnt[2] + ' câu trung bình, ' + cnt[3] + ' câu khó.</p>' +
-    '<button class="btn btn-main mt-5 text-lg" data-act="estart">Bắt đầu làm bài</button></section>' +
+    '<button class="k-cta mt-6" data-act="estart">Bắt đầu làm bài</button></section>' +
     '<aside class="card h-fit p-5"><p class="font-display text-lg font-extrabold text-indigo-800">Lịch sử thi thử</p>' + (hist ? '<ul class="mt-2">' + hist + '</ul>' : '<p class="mt-2 text-sm text-slate-500">Chưa có lần thi nào.</p>') + '</aside></div>';
 }
 function startExam() {
@@ -551,7 +620,7 @@ function renderExamResult(E) {
     (x.p == null ? '<p class="mt-1 text-sm font-semibold text-rose-600">Bạn bỏ trống câu này.</p>' : '') + (x.q.note ? '<p class="mt-1 text-sm text-slate-600">' + esc(x.q.note) + '</p>' : '') +
     '<button class="mt-1 text-sm font-semibold text-indigo-700 underline" data-act="topic" data-k="' + x.q.t + '">Xem lý thuyết: ' + esc(TOPIC[x.q.t].n) + '</button></div>').join('');
   const mm = Math.round(E.dur / 60000);
-  $('#main').innerHTML = '<section class="card p-6"><div class="flex flex-wrap items-center gap-5"><div class="w-28">' + art('cho', E.score >= 5 ? 'happy' : '') + '</div><div><p class="text-sm text-slate-500">Kết quả thi thử</p><p class="font-display text-5xl font-extrabold text-indigo-800">' + E.score.toFixed(1) + '<span class="text-2xl text-slate-400">/10</span></p><p class="font-semibold">Đúng ' + E.ok + '/' + E.ids.length + ' câu, làm trong ' + (mm ? mm + ' phút' : 'chưa đến 1 phút') + '. Thưởng ' + E.bonus + ' thóc.</p></div>' +
+  $('#main').innerHTML = '<section class="k-board p-6 sm:p-8"><div class="flex flex-wrap items-center gap-5"><div class="w-28">' + art('cho', E.score >= 5 ? 'happy' : '') + '</div><div><p class="text-sm text-slate-500">Kết quả thi thử</p><p class="font-display text-5xl font-extrabold text-indigo-800">' + E.score.toFixed(1) + '<span class="text-2xl text-slate-400">/10</span></p><p class="font-semibold">Đúng ' + E.ok + '/' + E.ids.length + ' câu, làm trong ' + (mm ? mm + ' phút' : 'chưa đến 1 phút') + '. Thưởng ' + E.bonus + ' thóc.</p></div>' +
     '<div class="ml-auto grid grid-cols-3 gap-2 text-center text-sm">' + [1, 2, 3].map((l) => '<div class="rounded-xl border-2 p-2 lv' + l + '"><b>' + LV_NAME[l] + '</b><br>' + by[l][0] + '/' + by[l][1] + '</div>').join('') + [1, 2, 3].map((c) => '<div class="rounded-xl border-2 border-slate-200 p-2"><b>Chương ' + c + '</b><br>' + byc[c][0] + '/' + byc[c][1] + '</div>').join('') + '</div></div>' +
     '<div class="mt-5 flex flex-wrap gap-2"><button class="btn btn-main" data-act="estart">Làm đề mới</button><button class="btn" data-act="filter" data-f="wrong">Luyện lại các câu sai</button><button class="btn" data-act="eclose">Về trang thi thử</button></div></section>' +
     '<section class="card mt-4 p-6"><div class="flex flex-wrap items-center gap-2"><h3 class="font-display text-xl font-extrabold text-indigo-800">Xem lại bài</h3>' +
@@ -629,7 +698,7 @@ function renderFarm() {
   const QUESTS = [['answered', 20, 'Làm 20 câu trắc nghiệm', 'grain', 5], ['correct', 15, 'Trả lời đúng 15 câu', 'coin', 10], ['exam', 1, 'Nộp 1 bài thi thử', 'grain', 10]];
   const quests = QUESTS.map((x) => { const v = Math.min(x[1], q[x[0]] || 0), done = v >= x[1], cl = q.claimed[x[0]]; return '<li class="flex items-center gap-2 py-1.5"><span class="flex-1 text-sm">' + x[2] + ' <span class="text-slate-500">(' + v + '/' + x[1] + ')</span></span>' + (cl ? '<span class="text-xs font-semibold text-emerald-700">Đã nhận</span>' : '<button class="btn btn-sm ' + (done ? 'btn-main' : '') + '" data-act="quest" data-q="' + x[0] + '"' + (done ? '' : ' disabled') + '>' + ICON[x[3]] + ' ' + x[4] + '</button>') + '</li>'; }).join('');
   const pct = L.next ? Math.round((L.xp - L.cur) * 100 / (L.next - L.cur)) : 100;
-  $('#main').innerHTML = '<div class="grid gap-4 lg:grid-cols-[1fr_310px]"><section class="card overflow-hidden">' + skyHtml(w) +
+  $('#main').innerHTML = '<div class="grid gap-4 lg:grid-cols-[1fr_310px]"><section class="k-board overflow-hidden">' + skyHtml(w) +
     '<div class="flex flex-wrap items-center gap-3 border-b-2 border-indigo-700 bg-[#fffdf6] px-4 py-2"><b class="font-display text-xl text-indigo-800">Trang trại Biện Chứng</b><span class="chip">Cấp ' + L.n + ': ' + esc(L.name) + '</span><div class="h-2.5 min-w-[120px] flex-1 overflow-hidden rounded-full border border-indigo-700 bg-white"><i class="block h-full bg-indigo-700" style="width:' + pct + '%"></i></div><span class="text-xs text-slate-500">' + (L.next ? (L.next - L.xp) + ' điểm nữa lên cấp' : 'Cấp cao nhất') + '</span></div>' +
     (night ? '<p class="bg-[#22305f] px-4 py-1.5 text-sm text-[#fff3b0]">Đêm rồi, các bạn đang ngủ say. Sản phẩm vẫn tích dần, sáng mai ra thu nhé.</p>' : '') +
     '<div class="grid gap-3 p-3 sm:grid-cols-2">' + pens + '</div></section>' +
@@ -671,11 +740,12 @@ function lootModal(title, items) {
 
 /* ============================ sự kiện ============================ */
 document.addEventListener('click', (e) => {
-  const tb = e.target.closest('.tab-btn'); if (tb) { setTab(tb.dataset.tab); return; }
-  const el = e.target.closest('[data-act]'); if (!el) return;
+  const tb = e.target.closest('.k-tab'); if (tb) { setTab(tb.dataset.tab); return; }
+  const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT') return;
   const act = el.dataset.act, F = S.farm ? farmState() : null;
   switch (act) {
     case 'close': closeModal(); break;
+    case 'qod': { const today = dayKey(Date.now()); if (S.qod && S.qod.day === today) break; const q = qodToday(), i = +el.dataset.i, ok = i === q.a; S.qod = { day: today, p: i }; const before = levelOf(xpNow()).n; S.answers[q.id] = { c: ok, p: i, t: Date.now() }; const g = onAnswer(q, ok, 'home'); save(); renderStats(); renderHome(); if (g) toast('+' + g + ' thóc cho trang trại', 'ok'); checkLevelUp(before); break; }
     case 'topic': closeModal(); S.ui.topic = el.dataset.k; if (S.ui.tab !== 'theory') setTab('theory'); else { renderTheory(); window.scrollTo(0, 0); } break;
     case 'drill': startPractice('t:' + el.dataset.k); break;
     case 'filter': S.examSession && S.examSession.done && S.ui.tab === 'exam' && (S.examSession = null); startPractice(el.dataset.f); break;
@@ -703,7 +773,11 @@ document.addEventListener('click', (e) => {
     case 'quest': { const k = el.dataset.q, Qs = { answered: ['grain', 5, 'thóc'], correct: ['coin', 10, 'xu'], exam: ['grain', 10, 'thóc'] }[k]; if (F.quest.claimed[k]) break; F.quest.claimed[k] = 1; if (Qs[0] === 'grain') F.grain += Qs[1]; else F.coins += Qs[1]; save(); renderStats(); renderFarm(); lootModal('Hoàn thành nhiệm vụ!', [[ICON[Qs[0]], '+' + Qs[1] + ' ' + Qs[2]]]); break; }
   }
 });
-document.addEventListener('change', (e) => { if (e.target.matches('[data-act="topicsel"]') && e.target.value) startPractice(e.target.value); });
+document.addEventListener('change', (e) => {
+  if (e.target.matches('[data-act="topicsel"]') && e.target.value) startPractice(e.target.value);
+  if (e.target.matches('[data-act="topicjump"]')) { S.ui.topic = e.target.value; save(); renderTheory(); }
+  if (e.target.matches('[data-act="goal"]')) { S.goal = +e.target.value; save(); renderHome(); }
+});
 document.addEventListener('keydown', (e) => {
   if ($('#modal')) { if (e.key === 'Escape') closeModal(); return; }
   if (e.target.matches('input, textarea, select')) return;
@@ -725,10 +799,10 @@ document.addEventListener('keydown', (e) => {
 fetch('triet_data.json').then((r) => r.json()).then((d) => {
   DB = d; DB.byId = {}; d.questions.forEach((q) => { DB.byId[q.id] = q; });
   d.topics.forEach((t) => { TOPIC[t.k] = t; });
-  $('#logoArt').innerHTML = '<span style="width:36px;display:block">' + art('ga', 'happy') + '</span>';
+  $('#logoArt').innerHTML = '<span style="width:34px;display:block">' + art('ga', 'happy') + '</span>';
   farmState();
   const h = location.hash.slice(1);
-  setTab(['theory', 'practice', 'exam', 'farm'].includes(h) ? h : S.ui.tab);
+  setTab(TABS.some((x) => x[0] === h) ? h : 'home');
 }).catch(() => { $('#main').innerHTML = '<div class="card p-8 text-center">Không tải được dữ liệu ôn tập. Bạn tải lại trang giúp mình nhé.</div>'; });
 window.addEventListener('resize', () => document.documentElement.style.setProperty('--hdr', $('#hdr').offsetHeight + 'px'));
 })();
