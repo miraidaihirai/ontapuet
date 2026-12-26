@@ -802,7 +802,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 /* ============================ khởi động ============================ */
-fetch('triet_data.json').then((r) => r.json()).then((d) => {
+fetch('triet_data.json?v=756').then((r) => r.json()).then((d) => {
   DB = d; DB.byId = {}; d.questions.forEach((q) => { DB.byId[q.id] = q; });
   d.topics.forEach((t) => { TOPIC[t.k] = t; });
   $('#logoArt').innerHTML = '<span style="width:34px;display:block">' + art('ga', 'happy') + '</span>';

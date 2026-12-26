@@ -113,7 +113,7 @@
     document.getElementById('mJava').innerHTML = j ? pill(ja + ' câu đã làm') + pill(jok + ' câu đúng') + (j.garden && j.garden.tree ? pill('Cây may mắn cấp ' + j.garden.tree.lv) : '') : pill('Chưa bắt đầu');
     bar('Java', ja, 1670); allDone += ja; allOk += jok;
     if (j && j.days) { const d = new Date(); today += j.days[d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')] || 0; }
-    const subj = [['uet.triet.v1', 'Triet', 410, (t) => t.farm && t.farm.animals && t.farm.animals.length ? pill(t.farm.animals.length + ' con vật') : ''], ['uet.tdtt.v1', 'Tdtt', 330, (t) => t.pond && t.pond.caught ? pill(t.pond.caught + ' con cá') : '']];
+    const subj = [['uet.triet.v1', 'Triet', 728, (t) => t.farm && t.farm.animals && t.farm.animals.length ? pill(t.farm.animals.length + ' con vật') : ''], ['uet.tdtt.v1', 'Tdtt', 330, (t) => t.pond && t.pond.caught ? pill(t.pond.caught + ' con cá') : '']];
     subj.forEach((x) => {
       const t = readJSON(x[0]);
       const a = t && t.answers ? Object.keys(t.answers).length : 0;
